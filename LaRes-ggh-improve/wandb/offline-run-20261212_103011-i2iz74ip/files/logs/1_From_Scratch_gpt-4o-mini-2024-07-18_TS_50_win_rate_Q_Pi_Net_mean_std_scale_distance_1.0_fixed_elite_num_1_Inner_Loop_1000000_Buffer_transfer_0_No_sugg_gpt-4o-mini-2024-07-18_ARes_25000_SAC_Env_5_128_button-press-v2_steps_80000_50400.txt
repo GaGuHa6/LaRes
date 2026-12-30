@@ -1,0 +1,242 @@
+Current time steps 50400
+Best index 1  
+Rank order[1 4 3 0 2]
+============================0_['def compute_reward(tcp, init_tcp, target_pos, current_pos, action):\n    import numpy as np\n    \n    # Reward components\n    proximity_reward = -np.linalg.norm(tcp - target_pos)  # Weight based on distance to the target\n    success_reward = 0.0\n    grasp_reward = 0.0\n    \n    # Adjusting the threshold to increase the success possibility\n    button_press_threshold = 0.05  # Ensuring the arm must be within a small distance to success\n    reach_threshold = 0.1  # Added threshold to encourage reaching towards the button\n\n    # Check if the button is pressed\n    if np.linalg.norm(current_pos - target_pos) < button_press_threshold:\n        success_reward = 20.0  # Increased reward for successfully pressing the button\n    elif np.linalg.norm(tcp - target_pos) < reach_threshold:\n        grasp_reward = 5.0  # Added bonus for being relatively close to the button\n\n    # Normalize proximity reward to enhance learning\n    proximity_reward = np.exp(-proximity_reward)  # Using an exponential function to encourage proximity\n\n    # Total reward computation\n    reward = proximity_reward + success_reward + grasp_reward\n    \n    # Reward component dictionary\n    reward_component_dict = {\n        "proximity_reward": proximity_reward,\n        "success_reward": success_reward,\n        "grasp_reward": grasp_reward\n    }\n    \n    return reward, reward_component_dict']
+Based on the analysis of the current policy feedback, it's evident that the agent is not achieving any success in pressing the button, with a consistent success rate of 0.0. This indicates a need for a comprehensive rewrite of the reward function to better guide the agent's learning toward the task objectives.
+
+### Reward Function Rewrite:
+```python
+def compute_reward(tcp, init_tcp, target_pos, current_pos, action):
+    import numpy as np
+    
+    # Reward components
+    proximity_reward = -np.linalg.norm(tcp - target_pos)  # Weight based on distance to the target
+    success_reward = 0.0
+    grasp_reward = 0.0
+    
+    # Adjusting the threshold to increase the success possibility
+    button_press_threshold = 0.05  # Ensuring the arm must be within a small distance to success
+    reach_threshold = 0.1  # Added threshold to encourage reaching towards the button
+
+    # Check if the button is pressed
+    if np.linalg.norm(current_pos - target_pos) < button_press_threshold:
+        success_reward = 20.0  # Increased reward for successfully pressing the button
+    elif np.linalg.norm(tcp - target_pos) < reach_threshold:
+        grasp_reward = 5.0  # Added bonus for being relatively close to the button
+
+    # Normalize proximity reward to enhance learning
+    proximity_reward = np.exp(-proximity_reward)  # Using an exponential function to encourage proximity
+
+    # Total reward computation
+    reward = proximity_reward + success_reward + grasp_reward
+    
+    # Reward component dictionary
+    reward_component_dict = {
+        "proximity_reward": proximity_reward,
+        "success_reward": success_reward,
+        "grasp_reward": grasp_reward
+    }
+    
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+
+1. **Increased Success Reward**: The success reward for pressing the button has been significantly increased to 20.0. This higher incentive will motivate the agent to prioritize completing the task effectively, which is essential for achieving better learning outcomes.
+
+2. **Grasp Reward Addition**: A grasp reward of 5.0 has been added for proximity to the button (defined as within a specified reach threshold of 0.1). This encourages the agent to move towards the button rather than only focusing on the final press action. It also rewards incremental progress toward the task.
+
+3. **Proximity Reward Transformation**: The proximity reward has been transformed using an exponential function. This transformation encourages the agent to learn quickly about the importance of being near the target by providing positive reinforcement as it reduces the distance to the target effectively. 
+
+These improvements focus the agent's learning on both the successful completion of the task and the progressive steps toward reaching the target button, which should increase the overall performance and success rate over time.
+============================1_['def compute_reward(tcp, init_tcp, target_pos, current_pos, action):\n    import numpy as np\n\n    # Reward components\n    proximity_reward = -np.linalg.norm(tcp - target_pos)  # Negative distance to the target\n    success_reward = 0.0\n    grasp_reward = 0.0\n\n    # Threshold for pressing the button (adjustable, defined as a small distance)\n    button_press_threshold = 0.05\n\n    # Checking if the button is pressed\n    if np.linalg.norm(current_pos - target_pos) < button_press_threshold:\n        success_reward = 15.0  # Elevated reward for successfully pressing the button\n    else:\n        # Reward for being close enough to grasp the button\n        if proximity_reward > -0.1:  # Smaller distance for closeness to encourage learning\n            grasp_reward = 1.0  # Reward for being close enough to grasp\n\n    # Total reward computation\n    temperature_proximity = 0.5  # Temperature for proximity reward transformation\n    temperature_success = 1.0  # Temperature for success reward transformation\n    temperature_grasp = 0.5  # Temperature for grasp reward transformation\n\n    reward = np.exp(proximity_reward / temperature_proximity) + np.exp(success_reward / temperature_success) + np.exp(grasp_reward / temperature_grasp)\n\n    # Reward component dictionary\n    reward_component_dict = {\n        "proximity_reward": proximity_reward,\n        "success_reward": success_reward,\n        "grasp_reward": grasp_reward\n    }\n\n    return reward, reward_component_dict']
+```python
+def compute_reward(tcp, init_tcp, target_pos, current_pos, action):
+    import numpy as np
+
+    # Reward components
+    proximity_reward = -np.linalg.norm(tcp - target_pos)  # Negative distance to the target
+    success_reward = 0.0
+    grasp_reward = 0.0
+
+    # Threshold for pressing the button (adjustable, defined as a small distance)
+    button_press_threshold = 0.05
+
+    # Checking if the button is pressed
+    if np.linalg.norm(current_pos - target_pos) < button_press_threshold:
+        success_reward = 15.0  # Elevated reward for successfully pressing the button
+    else:
+        # Reward for being close enough to grasp the button
+        if proximity_reward > -0.1:  # Smaller distance for closeness to encourage learning
+            grasp_reward = 1.0  # Reward for being close enough to grasp
+
+    # Total reward computation
+    temperature_proximity = 0.5  # Temperature for proximity reward transformation
+    temperature_success = 1.0  # Temperature for success reward transformation
+    temperature_grasp = 0.5  # Temperature for grasp reward transformation
+
+    reward = np.exp(proximity_reward / temperature_proximity) + np.exp(success_reward / temperature_success) + np.exp(grasp_reward / temperature_grasp)
+
+    # Reward component dictionary
+    reward_component_dict = {
+        "proximity_reward": proximity_reward,
+        "success_reward": success_reward,
+        "grasp_reward": grasp_reward
+    }
+
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+
+1. **Increased Success Reward Weight**: The success reward is now set to 15.0 when the button is pressed. This increase enhances the incentive for the agent to prioritize the pressing action, addressing the zero success rate.
+
+2. **Adjusted Proximity Reward Threshold**: The proximity reward condition has been modified to reward proximity for distances up to -0.1. This adjustment encourages the agent to navigate closer to the button effectively, promoting learning in reaching tasks.
+
+3. **Exponential Reward Transformation**: By applying an exponential transformation to the reward components, we emphasize the importance of achieving those rewards. This transformation, controlled by the temperature parameter, normalizes rewards into a more manageable range and increases responsiveness to actions, thus encouraging better learning patterns.
+
+These improvements strategically target the current performance shortcomings, allowing the agent to better understand valuable actions while avoiding negative repercussions attributed to the previous reward function outputs.
+============================2_['def compute_reward(tcp, init_tcp, target_pos, current_pos, action):\n    import numpy as np\n    \n    # Reward components\n    proximity_reward = -np.linalg.norm(tcp - target_pos)  # Encourage proximity to target\n    success_reward = 0.0\n    grasp_reward = 0.0\n    action_penalty = -0.1  # Small penalty for taking actions to encourage efficiency\n\n    # Threshold for pressing the button (adjustable)\n    button_press_threshold = 0.05\n    \n    # Check if the button is pressed\n    if np.linalg.norm(current_pos - target_pos) < button_press_threshold:\n        success_reward = 15.0  # Stronger reward for successfully pressing the button\n    else:\n        # Reward for being within a moderate distance to the target\n        if proximity_reward > -0.2:\n            grasp_reward = 2.0  # Increased reward for being close enough to target\n\n    # Total reward computation\n    reward = proximity_reward + success_reward + grasp_reward + action_penalty\n    \n    # Reward component dictionary\n    reward_component_dict = {\n        "proximity_reward": proximity_reward,\n        "success_reward": success_reward,\n        "grasp_reward": grasp_reward,\n        "action_penalty": action_penalty\n    }\n    \n    return reward, reward_component_dict']
+Given the current performance of the policy (success rate of 0.0) and low overall reward (-26 during training), it's clear that the existing reward function needs a complete redesign to better guide the agent towards success. This redesign will focus on enhancing motivation to reach the target and perform the task effectively.
+
+Here’s the updated reward function:
+
+```python
+def compute_reward(tcp, init_tcp, target_pos, current_pos, action):
+    import numpy as np
+    
+    # Reward components
+    proximity_reward = -np.linalg.norm(tcp - target_pos)  # Encourage proximity to target
+    success_reward = 0.0
+    grasp_reward = 0.0
+    action_penalty = -0.1  # Small penalty for taking actions to encourage efficiency
+
+    # Threshold for pressing the button (adjustable)
+    button_press_threshold = 0.05
+    
+    # Check if the button is pressed
+    if np.linalg.norm(current_pos - target_pos) < button_press_threshold:
+        success_reward = 15.0  # Stronger reward for successfully pressing the button
+    else:
+        # Reward for being within a moderate distance to the target
+        if proximity_reward > -0.2:
+            grasp_reward = 2.0  # Increased reward for being close enough to target
+
+    # Total reward computation
+    reward = proximity_reward + success_reward + grasp_reward + action_penalty
+    
+    # Reward component dictionary
+    reward_component_dict = {
+        "proximity_reward": proximity_reward,
+        "success_reward": success_reward,
+        "grasp_reward": grasp_reward,
+        "action_penalty": action_penalty
+    }
+    
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+
+1. **Increased Success Reward**: The success reward is now set at 15.0 for pressing the button. This provides significant motivation for the agent to successfully complete the task, aiming to push up the win rate significantly since prior attempts saw a max reward of around -26.
+
+2. **Enhanced Proximity and Grasp Reward**: The grasp reward is increased to 2.0 for being sufficiently close to the button (within the defined distance). This adjustment provides stronger encouragement to the agent when it gets close to the button. The previous value of 1.0 was too low to effectively guide the agent's learning process.
+
+3. **Action Penalty**: A small negative penalty is introduced (`action_penalty = -0.1`) for taking actions. This encourages the agent to refine its actions and focus on more productive behaviors rather than random movements, thereby promoting more efficient and deliberate interaction with the environment.
+
+By implementing these changes, we direct the agent to prioritize pressing the button while optimizing its movements to achieve the goal, increasing the likelihood of positive outcomes (both in win rates and reward metrics) in future training sessions.
+============================3_['def compute_reward(tcp, init_tcp, target_pos, current_pos, action):\n    import numpy as np\n    \n    # Reward components\n    proximity_reward = -np.linalg.norm(tcp - target_pos)  # Negative distance to the target\n    success_reward = 0.0\n    grasp_reward = 0.0\n    \n    # Threshold for pressing the button (adjustable, defined as a small distance)\n    button_press_threshold = 0.05\n    \n    # Check if the button is pressed\n    if np.linalg.norm(current_pos - target_pos) < button_press_threshold:\n        success_reward = 10.0  # Strong reward for successfully pressing the button\n    else:\n        # If the arm is close enough to the button, give a smaller reward\n        if proximity_reward > -0.2:\n            grasp_reward = 1.0  # Add reward for being close enough to grasp the button\n        \n    # Total reward computation\n    reward = proximity_reward + success_reward + grasp_reward\n    \n    # Reward component dictionary\n    reward_component_dict = {\n        "proximity_reward": proximity_reward,\n        "success_reward": success_reward,\n        "grasp_reward": grasp_reward\n    }\n    \n    return reward, reward_component_dict']
+```python
+def compute_reward(tcp, init_tcp, target_pos, current_pos, action):
+    import numpy as np
+    
+    # Reward components
+    proximity_reward = -np.linalg.norm(tcp - target_pos)  # Negative distance to the target
+    success_reward = 0.0
+    grasp_reward = 0.0
+    
+    # Threshold for pressing the button (adjustable, defined as a small distance)
+    button_press_threshold = 0.05
+    
+    # Check if the button is pressed
+    if np.linalg.norm(current_pos - target_pos) < button_press_threshold:
+        success_reward = 10.0  # Strong reward for successfully pressing the button
+    else:
+        # If the arm is close enough to the button, give a smaller reward
+        if proximity_reward > -0.2:
+            grasp_reward = 1.0  # Add reward for being close enough to grasp the button
+        
+    # Total reward computation
+    reward = proximity_reward + success_reward + grasp_reward
+    
+    # Reward component dictionary
+    reward_component_dict = {
+        "proximity_reward": proximity_reward,
+        "success_reward": success_reward,
+        "grasp_reward": grasp_reward
+    }
+    
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+
+1. **Increased Success Reward**: The success reward for pressing the button is set at 10.0, which is a significant incentive for the agent to learn the task. This encourages the agent to prioritize hitting the target button over other actions.
+
+2. **Grasp Reward**: A grasp reward of 1.0 is introduced for being close enough to the button (within a defined threshold). This encourages the agent to navigate towards the button proactively, rather than just focusing on the final action of pressing it. 
+
+3. **Proximity Reward Functionality**: The proximity reward is defined as a negative value based on the distance to the button. Such a formulation effectively discourages the agent from distances greater than a certain threshold and keeps it motivated to reduce this distance, facilitating better learning on navigating towards the target.
+
+Overall, these improvements enhance the learning process by providing clear and actionable feedback based on the agent's actions and positions relative to the task goal.
+============================4_['def compute_reward(tcp, init_tcp, target_pos, current_pos, action):\n    import numpy as np\n    \n    # Temperature parameter for reward normalization\n    temperature_proximity = 1.0\n    temperature_success = 1.0\n    temperature_grasp = 1.0\n    \n    # Reward components\n    proximity_reward = -np.linalg.norm(tcp - target_pos)  # Negative distance to the target\n    success_reward = 0.0\n    grasp_reward = 0.0\n    \n    # Threshold for pressing the button\n    button_press_threshold = 0.05\n    \n    # Check for success\n    if np.linalg.norm(current_pos - target_pos) < button_press_threshold:\n        success_reward = 15.0  # Increased reward for pressing the button\n    else:\n        # Reward for being in proximity to the button\n        if proximity_reward > -0.1:  # Closer threshold for encouragement\n            grasp_reward = 5.0  # Increased reward for being close enough to grasp the button\n            \n    # Total reward computation (normalize using exponential scaling)\n    reward = (np.exp(proximity_reward / temperature_proximity) + \n              np.exp(success_reward / temperature_success) + \n              np.exp(grasp_reward / temperature_grasp))\n    \n    # Reward component dictionary\n    reward_component_dict = {\n        "proximity_reward": proximity_reward,\n        "success_reward": success_reward,\n        "grasp_reward": grasp_reward\n    }\n    \n    return reward, reward_component_dict']
+Given the analysis of the current policy's performance, it is clear that the existing reward function is not effectively guiding the agent toward the goal of pressing the button. The win rate is 0.0, and the total reward is negative, indicating that the agent may be discouraged due to the designed reward structure. Below is the rewritten `compute_reward` function to address the identified issues and enhance the learning process.
+
+```python
+def compute_reward(tcp, init_tcp, target_pos, current_pos, action):
+    import numpy as np
+    
+    # Temperature parameter for reward normalization
+    temperature_proximity = 1.0
+    temperature_success = 1.0
+    temperature_grasp = 1.0
+    
+    # Reward components
+    proximity_reward = -np.linalg.norm(tcp - target_pos)  # Negative distance to the target
+    success_reward = 0.0
+    grasp_reward = 0.0
+    
+    # Threshold for pressing the button
+    button_press_threshold = 0.05
+    
+    # Check for success
+    if np.linalg.norm(current_pos - target_pos) < button_press_threshold:
+        success_reward = 15.0  # Increased reward for pressing the button
+    else:
+        # Reward for being in proximity to the button
+        if proximity_reward > -0.1:  # Closer threshold for encouragement
+            grasp_reward = 5.0  # Increased reward for being close enough to grasp the button
+            
+    # Total reward computation (normalize using exponential scaling)
+    reward = (np.exp(proximity_reward / temperature_proximity) + 
+              np.exp(success_reward / temperature_success) + 
+              np.exp(grasp_reward / temperature_grasp))
+    
+    # Reward component dictionary
+    reward_component_dict = {
+        "proximity_reward": proximity_reward,
+        "success_reward": success_reward,
+        "grasp_reward": grasp_reward
+    }
+    
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+
+1. **Increased Success Reward**: The success reward for pressing the button has been increased to 15.0. This significant increase serves to prioritize the button-pressing action, which is critical for achieving the main task.
+
+2. **Enhanced Grasp Reward**: The grasp reward is set to 5.0 when the arm comes within a closer threshold to the button (less than -0.1 in proximity). This adjustment encourages the agent to approach the button more effectively and not just focus on pressing it, aiding in learning the sub-tasks involved.
+
+3. **Reward Normalization**: The overall reward calculation now employs exponential scaling based on the defined temperature parameters for each component. This transformation helps to encourage exploration and learning, as small positive or negative rewards are amplified, making detectable differences for the agent's learning process.
+
+These improvements aim to create a more effective reward structure, fostering learning in a structured way that is essential for completing the button-pressing task successfully. The adjustments to reward values and the introduction of exponential scaling can help guide the agent's behavior more effectively toward the desired outcomes.

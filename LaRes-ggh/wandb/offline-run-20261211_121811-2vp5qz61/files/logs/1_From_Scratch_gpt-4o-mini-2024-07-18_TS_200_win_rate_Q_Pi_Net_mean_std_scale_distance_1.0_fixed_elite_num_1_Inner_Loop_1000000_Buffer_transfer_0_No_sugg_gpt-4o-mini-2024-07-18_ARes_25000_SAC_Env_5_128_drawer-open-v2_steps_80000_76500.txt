@@ -1,0 +1,231 @@
+Current time steps 76500
+Best index 0  
+Rank order[0 3 4 1 2]
+============================0_["def compute_reward(handle, _target_pos, gripper, init_tcp, actions):\n    reward = 0.0\n    reward_component_dict = {}\n    \n    # Reward for reaching towards the handle\n    distance_to_handle = np.linalg.norm(gripper - handle)\n    proximity_reward = -distance_to_handle * 5.0  # Increased weight to emphasize proximity to handle\n    reward_component_dict['proximity_reward'] = proximity_reward\n\n    # Encourage reaching towards the target position with an adjusted weight\n    distance_to_target = np.linalg.norm(gripper - _target_pos)\n    reaching_reward = -distance_to_target * 6.0  # Increased weight for better focus on reaching\n    reward_component_dict['reaching_reward'] = reaching_reward\n\n    # Adjust grasping reward component criteria \n    grasping_reward = 0.0\n    if distance_to_handle < 0.05:\n        grasping_reward = 2.0  # Enhancing grasping reward to further incentivize successful grasping attempts\n    reward_component_dict['grasping_reward'] = grasping_reward\n\n    # Remove in-place reward as it does not contribute positively to the overall success rate\n    # in_place_reward = 0.0\n    # if np.linalg.norm(handle - _target_pos) < 0.05:\n    #     in_place_reward = 0.5 \n    # reward_component_dict['in_place_reward'] = in_place_reward\n\n    # Total reward calculation\n    total_reward = proximity_reward + reaching_reward + grasping_reward\n    \n    # Normalize using a temperature value\n    temperature = 1.0  # Example temperature for normalization\n    reward = np.exp(total_reward / temperature)  # Exponential transformation for dynamic scaling\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(handle, _target_pos, gripper, init_tcp, actions):
+    reward = 0.0
+    reward_component_dict = {}
+    
+    # Reward for reaching towards the handle
+    distance_to_handle = np.linalg.norm(gripper - handle)
+    proximity_reward = -distance_to_handle * 5.0  # Increased weight to emphasize proximity to handle
+    reward_component_dict['proximity_reward'] = proximity_reward
+
+    # Encourage reaching towards the target position with an adjusted weight
+    distance_to_target = np.linalg.norm(gripper - _target_pos)
+    reaching_reward = -distance_to_target * 6.0  # Increased weight for better focus on reaching
+    reward_component_dict['reaching_reward'] = reaching_reward
+
+    # Adjust grasping reward component criteria 
+    grasping_reward = 0.0
+    if distance_to_handle < 0.05:
+        grasping_reward = 2.0  # Enhancing grasping reward to further incentivize successful grasping attempts
+    reward_component_dict['grasping_reward'] = grasping_reward
+
+    # Remove in-place reward as it does not contribute positively to the overall success rate
+    # in_place_reward = 0.0
+    # if np.linalg.norm(handle - _target_pos) < 0.05:
+    #     in_place_reward = 0.5 
+    # reward_component_dict['in_place_reward'] = in_place_reward
+
+    # Total reward calculation
+    total_reward = proximity_reward + reaching_reward + grasping_reward
+    
+    # Normalize using a temperature value
+    temperature = 1.0  # Example temperature for normalization
+    reward = np.exp(total_reward / temperature)  # Exponential transformation for dynamic scaling
+
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+
+1. **Increased Weights for Proximity and Reaching Rewards**: The weights for both proximity and reaching rewards have been increased to 5.0 and 6.0, respectively. This adjustment helps in emphasizing the importance of moving towards both the handle and the target position, guiding the policy to understand the significance of approaching these key points in the task.
+
+2. **Enhanced Grasping Reward**: The grasping reward has been raised to 2.0 to motivate the agent further when it succeeds in grasping the handle. This reinforces the idea that successful grasping is critical to completing the task, thereby improving the chance of success in later attempts.
+
+3. **Removal of In-Place Reward Component**: The in-place reward component was removed due to its lack of positive contributions to overall success across evaluations. This decision helps streamline the reward structure, encouraging the agent to focus on reaching and grasping rather than maintaining proximity to the target area without actual success.
+
+These modifications aim to increase the agent’s learning rate and success rate by emphasizing critical aspects of the task through more strategic reward weights, directly encouraging behavior that aligns with task completion.
+============================1_["def compute_reward(handle, _target_pos, gripper, init_tcp, actions):\n    reward = 0.0\n    reward_component_dict = {}\n    \n    # Reward for reaching towards the handle\n    distance_to_handle = np.linalg.norm(gripper - handle)\n    proximity_reward = -distance_to_handle * 4.0  # Increased weight to prioritize getting close to the handle\n    reward_component_dict['proximity_reward'] = proximity_reward\n\n    # Encourage reaching towards the target position with a higher weight\n    distance_to_target = np.linalg.norm(gripper - _target_pos)\n    reaching_reward = -distance_to_target * 5.0  # Increased weight for a stronger incentive\n    reward_component_dict['reaching_reward'] = reaching_reward\n\n    # Adjust grasping reward for successful grasping when gripper is near the handle (within 0.05 units)\n    grasping_reward = 0.0\n    if distance_to_handle < 0.05:\n        grasping_reward = 2.0  # Enhanced reward for successful grasping to improve feedback\n    reward_component_dict['grasping_reward'] = grasping_reward\n\n    # Introduce reward for being close to the target object position\n    in_place_reward = 0.0\n    if np.linalg.norm(gripper - _target_pos) < 0.05:  # Check if the gripper is near the target position\n        in_place_reward = 0.5  # Reward for maintaining position close to the target\n    reward_component_dict['in_place_reward'] = in_place_reward\n\n    # Update total reward calculation\n    total_reward = proximity_reward + reaching_reward + grasping_reward + in_place_reward\n    temperature = 0.5  # Example temperature for normalization\n    reward = np.exp(total_reward / temperature)  # Exponential transformation for normalization\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(handle, _target_pos, gripper, init_tcp, actions):
+    reward = 0.0
+    reward_component_dict = {}
+    
+    # Reward for reaching towards the handle
+    distance_to_handle = np.linalg.norm(gripper - handle)
+    proximity_reward = -distance_to_handle * 4.0  # Increased weight to prioritize getting close to the handle
+    reward_component_dict['proximity_reward'] = proximity_reward
+
+    # Encourage reaching towards the target position with a higher weight
+    distance_to_target = np.linalg.norm(gripper - _target_pos)
+    reaching_reward = -distance_to_target * 5.0  # Increased weight for a stronger incentive
+    reward_component_dict['reaching_reward'] = reaching_reward
+
+    # Adjust grasping reward for successful grasping when gripper is near the handle (within 0.05 units)
+    grasping_reward = 0.0
+    if distance_to_handle < 0.05:
+        grasping_reward = 2.0  # Enhanced reward for successful grasping to improve feedback
+    reward_component_dict['grasping_reward'] = grasping_reward
+
+    # Introduce reward for being close to the target object position
+    in_place_reward = 0.0
+    if np.linalg.norm(gripper - _target_pos) < 0.05:  # Check if the gripper is near the target position
+        in_place_reward = 0.5  # Reward for maintaining position close to the target
+    reward_component_dict['in_place_reward'] = in_place_reward
+
+    # Update total reward calculation
+    total_reward = proximity_reward + reaching_reward + grasping_reward + in_place_reward
+    temperature = 0.5  # Example temperature for normalization
+    reward = np.exp(total_reward / temperature)  # Exponential transformation for normalization
+
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+
+1. **Increased Weights for Proximity and Reaching Rewards**: The weights for the proximity and reaching rewards were increased to 4.0 and 5.0, respectively. This adjustment aims to significantly reward the agent for focusing on reducing the distance to both the handle and the target position, which is crucial for achieving the task.
+
+2. **Enhanced Grasping Reward**: The grasping reward has been raised to 2.0 when the gripper is within the proximity of the handle. This empowers the agent to learn that successful grasping should be highly valued, thereby incentivizing it to strive for successfully grasping the drawer handle effectively.
+
+3. **Retaining In-Place Reward**: The in-place reward remains at 0.5 for the agent holding the object close to the target area, reinforcing the need for maintaining close proximity to the desired end location. This is vital in ensuring that even after grasping, the agent is required to maintain control of the object in the target zone.
+
+These improvements focus on amplifying critical behaviors essential for task completion, particularly enhancing the importance of position and accurate actions that move towards successful execution. They aim to shift the learning dynamics of the policy toward actions that yield successful engagement with the drawer handle.
+============================2_["def compute_reward(handle, _target_pos, gripper, init_tcp, actions):\n    reward = 0.0\n    reward_component_dict = {}\n    \n    # Reward for reaching towards the handle\n    distance_to_handle = np.linalg.norm(gripper - handle)\n    proximity_reward = -distance_to_handle * 3.0  # Increased weight to focus on proximity\n    reward_component_dict['proximity_reward'] = proximity_reward\n\n    # Encourage reaching towards the target position with a higher weight to enhance learning\n    distance_to_target = np.linalg.norm(gripper - _target_pos)\n    reaching_reward = -distance_to_target * 4.0  # Increased weight for better focus\n    reward_component_dict['reaching_reward'] = reaching_reward\n\n    # Add and adjust grasping reward component criteria when gripper is near the handle (within 0.05 units)\n    grasping_reward = 0.0\n    if distance_to_handle < 0.05:\n        grasping_reward = 1.5  # Enhanced reward for successful grasping to improve success feedback\n    reward_component_dict['grasping_reward'] = grasping_reward\n\n    # Introduce an in-place reward to incentivize keeping the object in the target area (optional)\n    in_place_reward = 0.0\n    if np.linalg.norm(handle - _target_pos) < 0.05:  # Check if the object is near the target area\n        in_place_reward = 0.5  # Added reward for maintaining position close to target\n    reward_component_dict['in_place_reward'] = in_place_reward\n\n    # Total reward calculation\n    total_reward = proximity_reward + reaching_reward + grasping_reward + in_place_reward\n    temperature = 0.5  # Example temperature for normalization\n    reward = np.exp(total_reward / temperature)  # Exponential transformation for normalization\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(handle, _target_pos, gripper, init_tcp, actions):
+    reward = 0.0
+    reward_component_dict = {}
+    
+    # Reward for reaching towards the handle
+    distance_to_handle = np.linalg.norm(gripper - handle)
+    proximity_reward = -distance_to_handle * 3.0  # Increased weight to focus on proximity
+    reward_component_dict['proximity_reward'] = proximity_reward
+
+    # Encourage reaching towards the target position with a higher weight to enhance learning
+    distance_to_target = np.linalg.norm(gripper - _target_pos)
+    reaching_reward = -distance_to_target * 4.0  # Increased weight for better focus
+    reward_component_dict['reaching_reward'] = reaching_reward
+
+    # Add and adjust grasping reward component criteria when gripper is near the handle (within 0.05 units)
+    grasping_reward = 0.0
+    if distance_to_handle < 0.05:
+        grasping_reward = 1.5  # Enhanced reward for successful grasping to improve success feedback
+    reward_component_dict['grasping_reward'] = grasping_reward
+
+    # Introduce an in-place reward to incentivize keeping the object in the target area (optional)
+    in_place_reward = 0.0
+    if np.linalg.norm(handle - _target_pos) < 0.05:  # Check if the object is near the target area
+        in_place_reward = 0.5  # Added reward for maintaining position close to target
+    reward_component_dict['in_place_reward'] = in_place_reward
+
+    # Total reward calculation
+    total_reward = proximity_reward + reaching_reward + grasping_reward + in_place_reward
+    temperature = 0.5  # Example temperature for normalization
+    reward = np.exp(total_reward / temperature)  # Exponential transformation for normalization
+
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+
+1. **Increased Weight for Proximity and Reaching Rewards**: The initial weights for proximity and reaching rewards were low. Increasing them to 3.0 and 4.0, respectively, places more importance on these tasks, encouraging the agent to focus on getting closer to the handle and target position, which may help boost the success rate over time.
+
+2. **Enhanced Grasping Reward**: Boosting the grasping reward to 1.5 not only incentivizes the agent when it is close to the handle but also pushes for successful attempts at grasping. This could bridge the gap toward achieving task success, especially given that grasping was the only metric performing well.
+
+3. **Introduction of In-Place Reward**: Adding an in-place reward recognizes when the object is near the target area, directly linking the agent's actions to task success. It provides additional positive reinforcement for maintaining an appropriate object position, which may help in the final stages of the task as it ramps up to completion.
+
+These improvements aim to provide more immediate feedback for closer and targeted actions while also addressing the need for sustained object positioning—ultimately working towards enhancing the success rates of the policy.
+============================3_["def compute_reward(handle, _target_pos, gripper, init_tcp, actions):\n    reward = 0.0\n    reward_component_dict = {}\n    \n    # Reward for reaching towards the handle\n    distance_to_handle = np.linalg.norm(gripper - handle)\n    proximity_reward = -distance_to_handle * 5.0  # Increased weight to emphasize proximity as crucial for success\n    reward_component_dict['proximity_reward'] = proximity_reward\n\n    # Encourage reaching towards the target position with a significant weight\n    distance_to_target = np.linalg.norm(gripper - _target_pos)\n    reaching_reward = -distance_to_target * 6.0  # Further weight increase to promote reaching the target\n    reward_component_dict['reaching_reward'] = reaching_reward\n\n    # Adjust grasping reward component to stabilize learning when near the handle\n    grasping_reward = 0.0\n    if distance_to_handle < 0.05:\n        grasping_reward = 2.0  # Enhanced reward for a successful grasp to motivate behavior\n    reward_component_dict['grasping_reward'] = grasping_reward\n\n    # Introduce penalty for moving away from the handle to discourage unwanted actions\n    if distance_to_handle > 0.1:\n        penalty_reward = -1.0  # Penalty for being too far away from the handle\n    else:\n        penalty_reward = 0.0\n    reward_component_dict['penalty_reward'] = penalty_reward\n\n    # Total reward calculation\n    total_reward = proximity_reward + reaching_reward + grasping_reward + penalty_reward\n    temperature = 0.5  # Example temperature for normalization\n    reward = np.exp(total_reward / temperature)  # Exponential transformation for normalization to avoid large rewards\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(handle, _target_pos, gripper, init_tcp, actions):
+    reward = 0.0
+    reward_component_dict = {}
+    
+    # Reward for reaching towards the handle
+    distance_to_handle = np.linalg.norm(gripper - handle)
+    proximity_reward = -distance_to_handle * 5.0  # Increased weight to emphasize proximity as crucial for success
+    reward_component_dict['proximity_reward'] = proximity_reward
+
+    # Encourage reaching towards the target position with a significant weight
+    distance_to_target = np.linalg.norm(gripper - _target_pos)
+    reaching_reward = -distance_to_target * 6.0  # Further weight increase to promote reaching the target
+    reward_component_dict['reaching_reward'] = reaching_reward
+
+    # Adjust grasping reward component to stabilize learning when near the handle
+    grasping_reward = 0.0
+    if distance_to_handle < 0.05:
+        grasping_reward = 2.0  # Enhanced reward for a successful grasp to motivate behavior
+    reward_component_dict['grasping_reward'] = grasping_reward
+
+    # Introduce penalty for moving away from the handle to discourage unwanted actions
+    if distance_to_handle > 0.1:
+        penalty_reward = -1.0  # Penalty for being too far away from the handle
+    else:
+        penalty_reward = 0.0
+    reward_component_dict['penalty_reward'] = penalty_reward
+
+    # Total reward calculation
+    total_reward = proximity_reward + reaching_reward + grasping_reward + penalty_reward
+    temperature = 0.5  # Example temperature for normalization
+    reward = np.exp(total_reward / temperature)  # Exponential transformation for normalization to avoid large rewards
+
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+
+1. **Emphasized Weights for Proximity and Reaching Rewards**: The proximity reward weight was increased to 5.0 and the reaching reward to 6.0. This increase directs the agent's focus toward crucial actions necessary for achieving task success, making the task's feasibility more tangible.
+
+2. **Increased Grasping Reward**: Enhancing the grasping reward to 2.0 reinforces successful grasping attempts. This change motivates the agent to complete essential behaviors that lead to drawing closer to successfully opening the drawer, encouraging the agent to focus on this critical behavior.
+
+3. **Introduction of a Penalty for Distance to Handle**: Adding a penalty for moving away from the handle provides immediate feedback that discourages poor actions. If the agent is too distant from the handle, this penalty steers it back toward optimal actions, promoting more successful interactions overall.
+
+These adjustments are designed to create a more focused and structured learning environment, addressing current lack of successes and ineffective reward signaling while encouraging the agent's learning trajectory toward explicit task completion.
+============================4_["def compute_reward(handle, _target_pos, gripper, init_tcp, actions):\n    reward = 0.0\n    reward_component_dict = {}\n    \n    # Reward for reaching towards the handle\n    distance_to_handle = np.linalg.norm(gripper - handle)\n    proximity_reward = -distance_to_handle * 5.0  # Further increased weight for strong focus on proximity\n    reward_component_dict['proximity_reward'] = proximity_reward\n\n    # Encourage reaching towards the target position with a significantly higher weight\n    distance_to_target = np.linalg.norm(gripper - _target_pos)\n    reaching_reward = -distance_to_target * 10.0  # Increased weight to push learning towards reaching the target\n    reward_component_dict['reaching_reward'] = reaching_reward\n\n    # Adjust grasping reward component to ensure it provides enough motivation for the task\n    grasping_reward = 0.0\n    if distance_to_handle < 0.05:  # Successful grasping condition\n        grasping_reward = 2.0  # Significant reward when grasping the handle\n    reward_component_dict['grasping_reward'] = grasping_reward\n\n    # Re-evaluate the need for in-place reward based on feedback\n    in_place_reward = 0.0\n    if np.linalg.norm(gripper - _target_pos) < 0.05:  # If gripper is close to the target position\n        in_place_reward = 1.0  # Heavier reward for maintaining position, acknowledging proximity to the target\n    reward_component_dict['in_place_reward'] = in_place_reward\n\n    # Total reward calculation\n    total_reward = proximity_reward + reaching_reward + grasping_reward + in_place_reward\n    temperature = 0.5  # Temperature to adjust normalization\n    reward = np.exp(total_reward / temperature)  # Exponential transformation for normalization\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(handle, _target_pos, gripper, init_tcp, actions):
+    reward = 0.0
+    reward_component_dict = {}
+    
+    # Reward for reaching towards the handle
+    distance_to_handle = np.linalg.norm(gripper - handle)
+    proximity_reward = -distance_to_handle * 5.0  # Further increased weight for strong focus on proximity
+    reward_component_dict['proximity_reward'] = proximity_reward
+
+    # Encourage reaching towards the target position with a significantly higher weight
+    distance_to_target = np.linalg.norm(gripper - _target_pos)
+    reaching_reward = -distance_to_target * 10.0  # Increased weight to push learning towards reaching the target
+    reward_component_dict['reaching_reward'] = reaching_reward
+
+    # Adjust grasping reward component to ensure it provides enough motivation for the task
+    grasping_reward = 0.0
+    if distance_to_handle < 0.05:  # Successful grasping condition
+        grasping_reward = 2.0  # Significant reward when grasping the handle
+    reward_component_dict['grasping_reward'] = grasping_reward
+
+    # Re-evaluate the need for in-place reward based on feedback
+    in_place_reward = 0.0
+    if np.linalg.norm(gripper - _target_pos) < 0.05:  # If gripper is close to the target position
+        in_place_reward = 1.0  # Heavier reward for maintaining position, acknowledging proximity to the target
+    reward_component_dict['in_place_reward'] = in_place_reward
+
+    # Total reward calculation
+    total_reward = proximity_reward + reaching_reward + grasping_reward + in_place_reward
+    temperature = 0.5  # Temperature to adjust normalization
+    reward = np.exp(total_reward / temperature)  # Exponential transformation for normalization
+
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+
+1. **Increased Weights for Proximity and Reaching Rewards**: The weights for proximity and reaching have been significantly increased to 5.0 and 10.0, respectively. This highlights the importance of coming close to the handle and the target position, which is crucial for accomplishing the task. Prior feedback indicated that the agent was not reaching the goals effectively, and these adjustments should encourage more effective path planning and movement.
+
+2. **Enhancement of Grasping Reward**: The grasping reward has been elevated to 2.0 to provide stronger feedback when the agent successfully grasps the handle. An increase in this component fosters reinforcement learning when the agent is correctly performing desired actions. The original grasping reward was noted as insufficient in motivating task success.
+
+3. **In-Place Reward Reevaluation**: The in-place reward has been adjusted to provide 1.0 when the gripper is near the target position, ensuring that the agent has reinforced incentives for stopping at or maintaining the position at the target. Given the near-zero success rate observed, this adjustment provides further motivation for the agent to not only move towards but also remain at the desired location.
+
+These three enhancements are designed to provide the agent with substantial, positive reinforcement for actions that lead to task completion, utilizing greater weight in the reward components to drive the learning process and mitigate the current shortcomings observed in performance metrics.

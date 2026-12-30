@@ -1,0 +1,571 @@
+Current time steps 50550
+Best index 4  
+Rank order[4 2 0 1 3]
+============================0_['def compute_reward(tcp, obj, target, actions):\n    """\n    Refined reward function for controlling the robotic arm to close the window,\n    updated based on policy feedback and evaluation metrics.\n    \n    Inputs:\n    - tcp: Position of the robotic arm (numpy array of shape (3,))\n    - obj: Position of the window handle (numpy array of shape (3,))\n    - target: Target position the window should move to (numpy array of shape (3,))\n    - actions: Actions taken by the agent (numpy array, not used directly here)\n    \n    Returns:\n    - reward: scalar total reward\n    - reward_component_dict: dictionary of reward components\n    """\n    # Temperatures for exponential shaping\n    temp_proximity = 5.0   # temperature for proximity reward shaping (tcp-to-handle)\n    temp_movement = 4.0    # slightly increased temperature for movement to sharpen gradient\n    temp_success = 10.0    # high temperature for success exponent to emphasis near completion\n    temp_final = 1.0       # final normalization temperature (kept as before)\n    \n    # Distances\n    dist_tcp_to_obj = np.linalg.norm(tcp - obj)\n    dist_obj_to_target = np.linalg.norm(obj - target)\n    \n    # Reward components:\n    \n    # 1) Reach reward (tcp near handle)\n    # Feedback shows near_object is always 0, implying agent might not be sufficiently encouraged to get very close before grasp\n    # Keep exponential shaping, increase weight, no change in formula\n    reach_reward = np.exp(-temp_proximity * dist_tcp_to_obj)\n    \n    # 2) Movement reward (handle moves close to target)\n    # Movement is good judging by high success and low obj_to_target distances,\n    # but obj_to_target not perfectly minimal yet. Increase shaping temperature for sharper gradients closer to target.\n    movement_reward = np.exp(-temp_movement * dist_obj_to_target)\n    \n    # 3) Success reward (handle very close to target)\n    # Instead of binary success, soften with exponential function with high temperature for fine-grained encouragement near goal.\n    success_reward = np.exp(-temp_success * dist_obj_to_target)\n    # This provides a smooth but strong incentive to get very close to target rather than just crossing threshold.\n    \n    # 4) Grasping encouragement reward added explicitly because grasp_success =1 always but near_object=0\n    # Inject a smaller intermediate reward that scales with grasp proximity (tcp-to-handle)\n    # Grasp reward = sigmoid(-dist_tcp_to_obj) shaped reward to differentiate grasp margin\n    grasp_temp = 10.0\n    grasp_reward = 1/(1 + np.exp(grasp_temp * (dist_tcp_to_obj - 0.02)))  # sharp sigmoid around 2cm distance\n    \n    # Aggregate rewards with adjusted weights from observed feedback:\n    # Increased reach and grasp rewards weight to improve near_object score and reinforce stable grasping behavior.\n    # Slightly higher movement and success weights to emphasize precision closing.\n    reward = (3.0 * reach_reward) + (2.0 * movement_reward) + (4.0 * success_reward) + (2.0 * grasp_reward)\n    \n    # Normalize total reward using tanh to keep it bounded for learning stability\n    reward = np.tanh(temp_final * reward)\n    \n    reward_component_dict = {\n        "reach_reward": reach_reward,\n        "movement_reward": movement_reward,\n        "success_reward": success_reward,\n        "grasp_reward": grasp_reward,\n        "total_reward": reward\n    }\n    \n    return reward, reward_component_dict']
+```python
+import numpy as np
+
+def compute_reward(tcp, obj, target, actions):
+    """
+    Refined reward function for controlling the robotic arm to close the window,
+    updated based on policy feedback and evaluation metrics.
+    
+    Inputs:
+    - tcp: Position of the robotic arm (numpy array of shape (3,))
+    - obj: Position of the window handle (numpy array of shape (3,))
+    - target: Target position the window should move to (numpy array of shape (3,))
+    - actions: Actions taken by the agent (numpy array, not used directly here)
+    
+    Returns:
+    - reward: scalar total reward
+    - reward_component_dict: dictionary of reward components
+    """
+    # Temperatures for exponential shaping
+    temp_proximity = 5.0   # temperature for proximity reward shaping (tcp-to-handle)
+    temp_movement = 4.0    # slightly increased temperature for movement to sharpen gradient
+    temp_success = 10.0    # high temperature for success exponent to emphasis near completion
+    temp_final = 1.0       # final normalization temperature (kept as before)
+    
+    # Distances
+    dist_tcp_to_obj = np.linalg.norm(tcp - obj)
+    dist_obj_to_target = np.linalg.norm(obj - target)
+    
+    # Reward components:
+    
+    # 1) Reach reward (tcp near handle)
+    # Feedback shows near_object is always 0, implying agent might not be sufficiently encouraged to get very close before grasp
+    # Keep exponential shaping, increase weight, no change in formula
+    reach_reward = np.exp(-temp_proximity * dist_tcp_to_obj)
+    
+    # 2) Movement reward (handle moves close to target)
+    # Movement is good judging by high success and low obj_to_target distances,
+    # but obj_to_target not perfectly minimal yet. Increase shaping temperature for sharper gradients closer to target.
+    movement_reward = np.exp(-temp_movement * dist_obj_to_target)
+    
+    # 3) Success reward (handle very close to target)
+    # Instead of binary success, soften with exponential function with high temperature for fine-grained encouragement near goal.
+    success_reward = np.exp(-temp_success * dist_obj_to_target)
+    # This provides a smooth but strong incentive to get very close to target rather than just crossing threshold.
+    
+    # 4) Grasping encouragement reward added explicitly because grasp_success =1 always but near_object=0
+    # Inject a smaller intermediate reward that scales with grasp proximity (tcp-to-handle)
+    # Grasp reward = sigmoid(-dist_tcp_to_obj) shaped reward to differentiate grasp margin
+    grasp_temp = 10.0
+    grasp_reward = 1/(1 + np.exp(grasp_temp * (dist_tcp_to_obj - 0.02)))  # sharp sigmoid around 2cm distance
+    
+    # Aggregate rewards with adjusted weights from observed feedback:
+    # Increased reach and grasp rewards weight to improve near_object score and reinforce stable grasping behavior.
+    # Slightly higher movement and success weights to emphasize precision closing.
+    reward = (3.0 * reach_reward) + (2.0 * movement_reward) + (4.0 * success_reward) + (2.0 * grasp_reward)
+    
+    # Normalize total reward using tanh to keep it bounded for learning stability
+    reward = np.tanh(temp_final * reward)
+    
+    reward_component_dict = {
+        "reach_reward": reach_reward,
+        "movement_reward": movement_reward,
+        "success_reward": success_reward,
+        "grasp_reward": grasp_reward,
+        "total_reward": reward
+    }
+    
+    return reward, reward_component_dict
+```
+
+---
+
+### Explanation of Changes Based on Policy Feedback:
+
+**(1) Reward Components:**
+
+- **Added an explicit grasp_reward component** that uses a sigmoid on tcp-to-handle distance.  
+  This is to address the consistently zero near_object metric despite perfect grasp_success. It encourages the policy to get TCP very close to the object before grasping—improving the subtle approach behavior that may be missing.
+
+- **Replaced the binary success reward with a continuous exponential success_reward.**  
+  This softens the transition between incomplete and complete states and provides better gradient near the goal, improving precision in closing.
+
+- **Kept proximity (reach) and movement rewards but adjusted shaping temperatures** to sharpen gradients in critical regions.
+
+**(2) Reward Weights:**
+
+- Increased reach_reward weight from 2.0 to **3.0** and grasp_reward weight to **2.0** to emphasize stable and precise approach/grasp behaviors. This targets improving the near_object metric and smoothness in grasp initiation.
+
+- Slightly increased movement_reward weight from 1.5 to **2.0** and success_reward weight from 5.0 to **4.0** (success reward softened to exponential, so weight slightly reduced but combined effect stronger). This balances encouraging continued movement with precision.
+
+**(3) Reward Calculation:**
+
+- Added **sigmoid function for grasp_reward** to finely differentiate grasp proximity (improves learning signal for approach).
+
+- Changed success component from binary to **exponential with high temperature** for smoother gradient near the goal.
+
+- Kept exponential shaping for reach and movement with updated temperature parameters for sharper gradients.
+
+- Preserved final normalization by tanh for reward stability.
+
+---
+
+### Three Areas of Improvement and Their Effectiveness:
+
+1. **Explicit Grasp Reward with Sigmoid Shaping:**  
+   Encourages the agent to actually approach the handle closely before grasping, addressing the zero near_object metric and encouraging more natural and stable grasping behaviors.
+
+2. **Smoothing Success Reward via Exponential Function:**  
+   Moving from a binary success reward to a smooth, exponential-based reward provides dense gradients even near ultimate closure, allowing the agent to better refine window closing precision.
+
+3. **Adjusting Weights to Prioritize Sequential Subtasks:**  
+   Increasing weights on reach and grasp-related rewards ensures better focus on subtasks that are prerequisites for window closing, improving early-stage task behavior and overall policy robustness.
+
+These refinements target subtle but crucial behaviors, leading to stronger, more stable policies that excel in both approach and closure precision.
+============================1_['def compute_reward(tcp, obj, target, actions):\n    """\n    Reward function for controlling the robotic arm to close the window.\n\n    Inputs:\n    - tcp: Position of the robotic arm (numpy array of shape (3,))\n    - obj: Position of the window handle (numpy array of shape (3,))\n    - target: Target position the window should move to (numpy array of shape (3,))\n    - actions: Actions taken by the agent (numpy array, not used in reward calculation here)\n\n    Returns:\n    - reward: scalar total reward\n    - reward_component_dict: dictionary of individual reward components\n    """\n\n    # Temperature parameters for shaping reward components\n    temp_proximity = 6.0    # Increased temperature for sharper proximity reward gradient\n    temp_movement = 4.0     # Increased temperature for encouraging closer progression\n    temp_grasp = 8.0        # New temperature parameter for grasping reward shaping\n    temp_final = 1.0        # temperature for final reward normalization\n\n    # Distances\n    dist_tcp_to_obj = np.linalg.norm(tcp - obj)      # distance from arm to handle (encourage reach)\n    dist_obj_to_target = np.linalg.norm(obj - target)  # distance from handle to closed window target\n\n    # --- Reward Components ---\n\n    # 1) Proximity reward: encourage TCP close to window handle\n    # Using sharper exponential shaping to emphasize precise reaching\n    reach_reward = np.exp(-temp_proximity * dist_tcp_to_obj)\n\n    # 2) Movement reward: encourage window handle to move closer to target (closing window)\n    movement_reward = np.exp(-temp_movement * dist_obj_to_target)\n\n    # 3) Grasp reward: encourage successful grasp/on handle; \n    # inferred from TCP-object distance (since grasp_success metric = 1, handle grasp is achieved)\n    # Here we explicitly reward the proximity to the handle strongly to reinforce grasp\n    grasp_reward = np.exp(-temp_grasp * dist_tcp_to_obj)\n\n    # 4) Success reward: strong bonus if handle is within threshold distance of target position (window closed)\n    success_threshold = 0.05  # threshold distance to consider window closed\n    success_reward = 1.0 if dist_obj_to_target < success_threshold else 0.0\n\n    # --- Reward Weights ---\n    # - Increase grasp_reward weight to 3.0 since grasp is crucial and current grasp_reward values (~0.6-0.8) suggest it can be emphasized more\n    # - Slightly reduce reach_reward weight from 2.0 to 1.5 because grasp_reward now overlaps reach encouragement better and grasp is more informative\n    # - Keep movement_reward weight moderate at 1.5 to encourage smoother closing\n    # - Success_reward weight kept high at 5.0 for strong task completion incentive\n\n    reward = (\n        1.5 * reach_reward +\n        3.0 * grasp_reward +\n        1.5 * movement_reward +\n        5.0 * success_reward\n    )\n\n    # Normalize overall reward with tanh for stable learning signal\n    reward = np.tanh(temp_final * reward)\n\n    reward_component_dict = {\n        "reach_reward": reach_reward,\n        "grasp_reward": grasp_reward,\n        "movement_reward": movement_reward,\n        "success_reward": success_reward,\n        "total_reward": reward\n    }\n\n    return reward, reward_component_dict']
+```python
+import numpy as np
+
+def compute_reward(tcp, obj, target, actions):
+    """
+    Reward function for controlling the robotic arm to close the window.
+
+    Inputs:
+    - tcp: Position of the robotic arm (numpy array of shape (3,))
+    - obj: Position of the window handle (numpy array of shape (3,))
+    - target: Target position the window should move to (numpy array of shape (3,))
+    - actions: Actions taken by the agent (numpy array, not used in reward calculation here)
+
+    Returns:
+    - reward: scalar total reward
+    - reward_component_dict: dictionary of individual reward components
+    """
+
+    # Temperature parameters for shaping reward components
+    temp_proximity = 6.0    # Increased temperature for sharper proximity reward gradient
+    temp_movement = 4.0     # Increased temperature for encouraging closer progression
+    temp_grasp = 8.0        # New temperature parameter for grasping reward shaping
+    temp_final = 1.0        # temperature for final reward normalization
+
+    # Distances
+    dist_tcp_to_obj = np.linalg.norm(tcp - obj)      # distance from arm to handle (encourage reach)
+    dist_obj_to_target = np.linalg.norm(obj - target)  # distance from handle to closed window target
+
+    # --- Reward Components ---
+
+    # 1) Proximity reward: encourage TCP close to window handle
+    # Using sharper exponential shaping to emphasize precise reaching
+    reach_reward = np.exp(-temp_proximity * dist_tcp_to_obj)
+
+    # 2) Movement reward: encourage window handle to move closer to target (closing window)
+    movement_reward = np.exp(-temp_movement * dist_obj_to_target)
+
+    # 3) Grasp reward: encourage successful grasp/on handle; 
+    # inferred from TCP-object distance (since grasp_success metric = 1, handle grasp is achieved)
+    # Here we explicitly reward the proximity to the handle strongly to reinforce grasp
+    grasp_reward = np.exp(-temp_grasp * dist_tcp_to_obj)
+
+    # 4) Success reward: strong bonus if handle is within threshold distance of target position (window closed)
+    success_threshold = 0.05  # threshold distance to consider window closed
+    success_reward = 1.0 if dist_obj_to_target < success_threshold else 0.0
+
+    # --- Reward Weights ---
+    # - Increase grasp_reward weight to 3.0 since grasp is crucial and current grasp_reward values (~0.6-0.8) suggest it can be emphasized more
+    # - Slightly reduce reach_reward weight from 2.0 to 1.5 because grasp_reward now overlaps reach encouragement better and grasp is more informative
+    # - Keep movement_reward weight moderate at 1.5 to encourage smoother closing
+    # - Success_reward weight kept high at 5.0 for strong task completion incentive
+
+    reward = (
+        1.5 * reach_reward +
+        3.0 * grasp_reward +
+        1.5 * movement_reward +
+        5.0 * success_reward
+    )
+
+    # Normalize overall reward with tanh for stable learning signal
+    reward = np.tanh(temp_final * reward)
+
+    reward_component_dict = {
+        "reach_reward": reach_reward,
+        "grasp_reward": grasp_reward,
+        "movement_reward": movement_reward,
+        "success_reward": success_reward,
+        "total_reward": reward
+    }
+
+    return reward, reward_component_dict
+```
+
+---
+
+### Analysis and Justification of Changes:
+
+**(1) Reward Components:**
+
+- Added an explicit *grasp_reward* component using an exponential function of TCP-to-object distance with a high temperature.  
+  Reason: The evaluations show grasp_success=1.0 always, but near_object=0.0, indicating that proximity to object metric might be underemphasized. Introducing a separate strong grasp reward encourages the agent to precisely position for grasping and sustain it.
+- Kept *reach_reward* and *movement_reward* but adjusted weights to reflect the new grasp emphasis.
+- Kept *success_reward* unchanged to maintain strong completion signal.
+
+**(2) Reward Weights:**
+
+- Reduced *reach_reward* weight from 2.0 to 1.5 to avoid double counting the proximity signal now more strongly captured by grasp_reward.
+- Increased *grasp_reward* weight to 3.0, since existing grasp rewards (~0.55–0.84) indicate it can be effective at guiding the agent and warrants stronger influence.
+- Maintained *movement_reward* at 1.5 for steady encouragement of handle closing.
+- Maintained *success_reward* weight at 5.0 for clear task completion incentive.
+
+**(3) Reward Calculation:**
+
+- Increased temperatures (temp_proximity, temp_movement) for sharper exponential decay, to provide more sensitive gradients encouraging precise action.
+- Introduced a new temperature for the grasp_reward component for fine control of its gradient shape.
+- Continued using tanh normalization on total reward for stable learning.
+
+---
+
+### Three Areas of Improvement and their Effectiveness:
+
+1. **Explicit Grasp Reward Component Added:**  
+   By separately rewarding precise grasping, the policy is given clearer guidance on the critical subtask of holding the handle, which supports robust object manipulation before moving to closing.
+
+2. **Adjusted Reward Weights to Avoid Redundancy:**  
+   Reducing reach_reward and boosting grasp_reward prevents reward overlap on proximity to the handle and focuses learning on meaningful subgoals, improving training efficiency and policy robustness.
+
+3. **Sharper Reward Gradients via Increased Temperatures:**  
+   Higher temperature parameters on exponential reward components make gradients steeper, helping the agent distinguish fine improvements in positioning and movement, thus encouraging more precise and stable control required for closing the window reliably.
+
+These adjustments respond directly to evaluation feedback (grasp_success perfect but near_object zero), stabilize training by bounding reward, and better scaffold the sequential subgoals (reach → grasp → move → close).
+============================2_['def compute_reward(tcp, obj, target, actions):\n    """\n    Reward function for controlling the robotic arm to close the window.\n\n    Inputs:\n    - tcp: Position of the robotic arm (numpy array of shape (3,))\n    - obj: Position of the window handle (numpy array of shape (3,))\n    - target: Target position the window should move to (numpy array of shape (3,))\n    - actions: Actions taken by the agent (numpy array, not used in reward calculation here)\n\n    Returns:\n    - reward: scalar total reward\n    - reward_component_dict: dictionary of individual reward components\n    """\n\n    # Temperature parameters for shaping rewards\n    temp_proximity = 5.0  # temperature for proximity reward shaping\n    temp_movement = 3.0   # temperature for encouraging object movement towards target\n    \n    # Calculate distances\n    dist_tcp_to_obj = np.linalg.norm(tcp - obj)       # distance from arm to handle\n    dist_obj_to_target = np.linalg.norm(obj - target) # distance from handle to closed window target\n\n    # Reward components:\n\n    # 1) Reach reward: encourage tcp close to window handle\n    # Keep exponential shape for smooth gradient but reduce weight because near_object is always zero now,\n    # meaning agent likely grasps from some distance, so overly strong proximity reward may constrain exploration\n    reach_reward = np.exp(-temp_proximity * dist_tcp_to_obj)\n\n    # 2) Movement reward: encourage the handle moving towards the target\n    # Keep exponential shaping, but slightly reduce weight due to good success and grasp stats, focus on stable closing\n    movement_reward = np.exp(-temp_movement * dist_obj_to_target)\n\n    # 3) Success reward: large binary bonus if window is closed (obj close to target within threshold)\n    success_threshold = 0.05\n    if dist_obj_to_target < success_threshold:\n        success_reward = 1.0\n    else:\n        success_reward = 0.0\n\n    # 4) Grasp reward: add explicit grasp success reward component\n    # Analysis shows grasp_success=1.0 but near_object=0; adding explicit grasp reward to stabilize early grasping reward signal\n    # Map grasp proximity implicitly via proximity reward; here we add a fixed grasp reward scaled by grasp proximity\n    # However, we do not have grasp_success input so estimate grasp from tcp to obj distance being less than grasp threshold\n    grasp_threshold = 0.02\n    grasp_success = 1.0 if dist_tcp_to_obj < grasp_threshold else 0.0\n    grasp_reward = grasp_success * 0.6  # moderate fixed reward\n\n    # Aggregate rewards with adjusted weights:\n    # - Decrease reach_reward weight from 2.0 to 1.0 to reduce excessive influence since near_object=0 always\n    # - Slightly decrease movement reward weight from 1.5 to 1.2 for smoother closing behavior\n    # - Decrease success reward from 5.0 to 4.0 to keep balanced but still strong task completion incentive\n    # - Add grasp_reward with weight 1.0 as new component for stable grasp encouragement\n    reward = (1.0 * reach_reward) + (1.2 * movement_reward) + (4.0 * success_reward) + (1.0 * grasp_reward)\n\n    # Normalize total reward using tanh to keep in bounded range [-1,1]\n    reward = np.tanh(reward)\n\n    reward_component_dict = {\n        "reach_reward": reach_reward,\n        "movement_reward": movement_reward,\n        "success_reward": success_reward,\n        "grasp_reward": grasp_reward,\n        "total_reward": reward\n    }\n\n    return reward, reward_component_dict']
+```python
+import numpy as np
+
+def compute_reward(tcp, obj, target, actions):
+    """
+    Reward function for controlling the robotic arm to close the window.
+
+    Inputs:
+    - tcp: Position of the robotic arm (numpy array of shape (3,))
+    - obj: Position of the window handle (numpy array of shape (3,))
+    - target: Target position the window should move to (numpy array of shape (3,))
+    - actions: Actions taken by the agent (numpy array, not used in reward calculation here)
+
+    Returns:
+    - reward: scalar total reward
+    - reward_component_dict: dictionary of individual reward components
+    """
+
+    # Temperature parameters for shaping rewards
+    temp_proximity = 5.0  # temperature for proximity reward shaping
+    temp_movement = 3.0   # temperature for encouraging object movement towards target
+    
+    # Calculate distances
+    dist_tcp_to_obj = np.linalg.norm(tcp - obj)       # distance from arm to handle
+    dist_obj_to_target = np.linalg.norm(obj - target) # distance from handle to closed window target
+
+    # Reward components:
+
+    # 1) Reach reward: encourage tcp close to window handle
+    # Keep exponential shape for smooth gradient but reduce weight because near_object is always zero now,
+    # meaning agent likely grasps from some distance, so overly strong proximity reward may constrain exploration
+    reach_reward = np.exp(-temp_proximity * dist_tcp_to_obj)
+
+    # 2) Movement reward: encourage the handle moving towards the target
+    # Keep exponential shaping, but slightly reduce weight due to good success and grasp stats, focus on stable closing
+    movement_reward = np.exp(-temp_movement * dist_obj_to_target)
+
+    # 3) Success reward: large binary bonus if window is closed (obj close to target within threshold)
+    success_threshold = 0.05
+    if dist_obj_to_target < success_threshold:
+        success_reward = 1.0
+    else:
+        success_reward = 0.0
+
+    # 4) Grasp reward: add explicit grasp success reward component
+    # Analysis shows grasp_success=1.0 but near_object=0; adding explicit grasp reward to stabilize early grasping reward signal
+    # Map grasp proximity implicitly via proximity reward; here we add a fixed grasp reward scaled by grasp proximity
+    # However, we do not have grasp_success input so estimate grasp from tcp to obj distance being less than grasp threshold
+    grasp_threshold = 0.02
+    grasp_success = 1.0 if dist_tcp_to_obj < grasp_threshold else 0.0
+    grasp_reward = grasp_success * 0.6  # moderate fixed reward
+
+    # Aggregate rewards with adjusted weights:
+    # - Decrease reach_reward weight from 2.0 to 1.0 to reduce excessive influence since near_object=0 always
+    # - Slightly decrease movement reward weight from 1.5 to 1.2 for smoother closing behavior
+    # - Decrease success reward from 5.0 to 4.0 to keep balanced but still strong task completion incentive
+    # - Add grasp_reward with weight 1.0 as new component for stable grasp encouragement
+    reward = (1.0 * reach_reward) + (1.2 * movement_reward) + (4.0 * success_reward) + (1.0 * grasp_reward)
+
+    # Normalize total reward using tanh to keep in bounded range [-1,1]
+    reward = np.tanh(reward)
+
+    reward_component_dict = {
+        "reach_reward": reach_reward,
+        "movement_reward": movement_reward,
+        "success_reward": success_reward,
+        "grasp_reward": grasp_reward,
+        "total_reward": reward
+    }
+
+    return reward, reward_component_dict
+```
+
+---
+
+### Analysis and Improvements Explanation:
+
+**(1) Reward Components:**
+
+- *Added explicit grasp reward:*  
+  The feedback shows perfect grasp success (1.0) but zero `near_object` metric, which suggests the arm grasps without explicitly staying close (likely a learned behavior that skips traditional proximity steps). Adding an explicit grasp reward stabilizes early grasp signals and avoids reliance purely on proximity.
+
+- *Kept reach and movement rewards:*  
+  These remain essential for sequential tasks but we reduce emphasis on proximity since `near_object` is always zero, indicating this component may be overly strong or not necessary to dominate the reward.
+
+- *Kept success reward:*  
+  Final task success remains critical; the large binary bonus motivates complete window closure.
+
+**(2) Reward Weights:**
+
+- *Reduce reach reward weight from 2.0 to 1.0:*  
+  Given the continual zero `near_object` metric, high weight on proximity may discourage learning alternative grasping strategies; lowering weight encourages more exploration around grasping style.
+
+- *Reduce movement reward weight slightly from 1.5 to 1.2:*  
+  Agent’s excellent success and closeness to target indicate stable learned behavior; reducing weight helps smoothing final control around closure.
+
+- *Reduce success reward weight from 5.0 to 4.0:*  
+  Slightly lessen to balance overall reward scale and avoid excessive gradients which may destabilize learning.
+
+- *Add grasp_reward weighted 1.0:*  
+  Supports consistent grasp execution and maintains task structure.
+
+**(3) Reward Calculation:**
+
+- *Maintain exponential shaping for reach and movement:*  
+  These provide smooth gradient guidance.
+
+- *Use tanh normalization on total reward:*  
+  Keeps reward values in stable bounded range, preventing explosion during training.
+
+---
+
+### Three Areas of Improvement and Their Effectiveness:
+
+1. **Add Explicit Grasp Reward:**  
+   Provides clear, direct feedback on grasp success, improving stability and clarity of early subtask completion signals when `near_object` is always zero.
+
+2. **Reduce Reach Reward Weight:**  
+   Prevents overemphasis on TCP proximity which is contradicted by evaluation metric `near_object=0`, enabling better exploration of grasping styles beyond pure proximity.
+
+3. **Adjust Movement and Success Weights and Normalize Reward:**  
+   Slightly lowering weights and using bounded normalization (tanh) maintains smooth gradients and stable learning signals, improving training robustness and final policy quality.
+
+These lead to more balanced reward components, better reflect the policy's current strengths, and encourage refinement of closure behavior instead of redundant proximity-focused effort.
+============================3_['def compute_reward(tcp, obj, target, actions):\n    """\n    Reward function for controlling the robotic arm to close the window.\n    \n    Inputs:\n    - tcp: Position of the robotic arm (numpy array of shape (3,))\n    - obj: Position of the window handle (numpy array of shape (3,))\n    - target: Target position the window should move to (numpy array of shape (3,))\n    - actions: Actions taken by the agent (numpy array, not used in reward calculation here)\n    \n    Returns:\n    - reward: scalar total reward\n    - reward_component_dict: dictionary of individual reward components\n    """\n    \n    # Parameters for reward components transformations\n    temp_proximity = 5.0  # temperature for proximity reward shaping\n    temp_movement = 3.0   # temperature for encouraging object movement towards target\n    temp_final = 1.0      # temperature for final overall reward normalization\n    \n    # Distances\n    dist_tcp_to_obj = np.linalg.norm(tcp - obj)  # distance from arm to handle (encourage reach)\n    dist_obj_to_target = np.linalg.norm(obj - target)  # distance from handle to closed window target\n    \n    # Subtasks:\n    # 1) Encourage reaching the window handle (tcp close to obj)\n    # 2) Encourage manipulating and moving the handle towards target (closing action)\n    # 3) Reward closing the window (obj close to target)\n    \n    # Reward components:\n    \n    # 1) Proximity reward: encourage tcp close to window handle\n    # Using exponential shaping to give higher reward as tcp gets close\n    reach_reward = np.exp(-temp_proximity * dist_tcp_to_obj)\n    \n    # 2) Movement reward: encourage window handle to move towards the target position\n    # Encourage progression along the line from obj to target\n    # We measure negative distance to target, shaped exponentially for smooth gradient\n    movement_reward = np.exp(-temp_movement * dist_obj_to_target)\n    \n    # 3) Closing success: provide a strong bonus if the handle is sufficiently close to target (closed)\n    success_threshold = 0.05  # threshold distance to consider window closed\n    if dist_obj_to_target < success_threshold:\n        success_reward = 1.0\n    else:\n        success_reward = 0.0\n    \n    # Aggregate rewards with weights\n    # Adjust weights:\n    # - Increase reach reward weight to 2.0 to prioritize grasping handle first\n    # - Moderate movement reward weight 1.5 to encourage continuous closing motion\n    # - Success reward weight 5.0 to strongly encourage closing window fully\n    reward = (2.0 * reach_reward) + (1.5 * movement_reward) + (5.0 * success_reward)\n    \n    # Normalize total reward by applying exp with temperature for stable learning signal\n    reward = np.tanh(temp_final * reward)  # tanh squashes to [-1, 1]\n    \n    reward_component_dict = {\n        "reach_reward": reach_reward,\n        "movement_reward": movement_reward,\n        "success_reward": success_reward,\n        "total_reward": reward\n    }\n    \n    return reward, reward_component_dict']
+```python
+import numpy as np
+
+def compute_reward(tcp, obj, target, actions):
+    """
+    Reward function for controlling the robotic arm to close the window.
+    
+    Inputs:
+    - tcp: Position of the robotic arm (numpy array of shape (3,))
+    - obj: Position of the window handle (numpy array of shape (3,))
+    - target: Target position the window should move to (numpy array of shape (3,))
+    - actions: Actions taken by the agent (numpy array, not used in reward calculation here)
+    
+    Returns:
+    - reward: scalar total reward
+    - reward_component_dict: dictionary of individual reward components
+    """
+    
+    # Parameters for reward components transformations
+    temp_proximity = 5.0  # temperature for proximity reward shaping
+    temp_movement = 3.0   # temperature for encouraging object movement towards target
+    temp_final = 1.0      # temperature for final overall reward normalization
+    
+    # Distances
+    dist_tcp_to_obj = np.linalg.norm(tcp - obj)  # distance from arm to handle (encourage reach)
+    dist_obj_to_target = np.linalg.norm(obj - target)  # distance from handle to closed window target
+    
+    # Subtasks:
+    # 1) Encourage reaching the window handle (tcp close to obj)
+    # 2) Encourage manipulating and moving the handle towards target (closing action)
+    # 3) Reward closing the window (obj close to target)
+    
+    # Reward components:
+    
+    # 1) Proximity reward: encourage tcp close to window handle
+    # Using exponential shaping to give higher reward as tcp gets close
+    reach_reward = np.exp(-temp_proximity * dist_tcp_to_obj)
+    
+    # 2) Movement reward: encourage window handle to move towards the target position
+    # Encourage progression along the line from obj to target
+    # We measure negative distance to target, shaped exponentially for smooth gradient
+    movement_reward = np.exp(-temp_movement * dist_obj_to_target)
+    
+    # 3) Closing success: provide a strong bonus if the handle is sufficiently close to target (closed)
+    success_threshold = 0.05  # threshold distance to consider window closed
+    if dist_obj_to_target < success_threshold:
+        success_reward = 1.0
+    else:
+        success_reward = 0.0
+    
+    # Aggregate rewards with weights
+    # Adjust weights:
+    # - Increase reach reward weight to 2.0 to prioritize grasping handle first
+    # - Moderate movement reward weight 1.5 to encourage continuous closing motion
+    # - Success reward weight 5.0 to strongly encourage closing window fully
+    reward = (2.0 * reach_reward) + (1.5 * movement_reward) + (5.0 * success_reward)
+    
+    # Normalize total reward by applying exp with temperature for stable learning signal
+    reward = np.tanh(temp_final * reward)  # tanh squashes to [-1, 1]
+    
+    reward_component_dict = {
+        "reach_reward": reach_reward,
+        "movement_reward": movement_reward,
+        "success_reward": success_reward,
+        "total_reward": reward
+    }
+    
+    return reward, reward_component_dict
+```
+
+---
+
+### Explanation of Reward Design:
+
+**(1) Reward Components:**
+
+- Added a *reach reward* component using an exponential form to encourage the arm's TCP to get close to the window handle. This guides the initial grasping behavior.
+- Kept and transformed the *movement reward* as an exponential decay of the distance from the handle to the target to encourage smooth closing motion.
+- Added a *strong success reward* when the window handle is within a small threshold of the target position, incentivizing full closure.
+- Removed any unmentioned or unnecessary components like penalties on actions to keep the reward focused and clear.
+
+**(2) Reward Weights:**
+
+- Increased the reach reward weight to 2.0 to ensure the agent prioritizes contacting the handle before trying to close the window.
+- Set movement reward weight at 1.5 to keep pressure on progressing the handle towards the closed position but secondary to reaching.
+- Set success reward weight significantly higher at 5.0 to strongly reinforce task completion.
+  
+This weighting reflects the sequential nature of the task: reach -> move -> close.
+
+**(3) Reward Calculation:**
+
+- Used exponential functions with temperature parameters for reach and movement rewards to create smooth, shaped gradients that facilitate stable learning.
+- Used a tanh normalization on the total weighted reward to bound the overall signal between -1 and 1, helping learning stability.
+- Kept the success reward as a binary large positive bonus for clear task completion signal.
+
+---
+
+### Three Areas of Improvement and Effectiveness:
+
+1. **Introducing Exponential Shaped Rewards for Proximity and Movement:**  
+   Using exponential functions for distance-based rewards creates smooth, steep gradients when close to the goal, helping the agent learn effective control policies without sparse feedback.
+
+2. **Weighted, Sequential Reward Components:**  
+   Assigning different weights that prioritize reaching first, then movement, then task completion supports the agent's natural progression through the task subtasks, improving sample efficiency and convergence speed.
+
+3. **Strong, Clear Success Reward with Threshold:**  
+   A distinct, sizeable success reward upon completing the task signals final goal achievement clearly, which helps the agent differentiate partial progress from task completion — crucial for long-horizon tasks like closing a window.
+
+These improvements balance shaping the agent's behavior through incremental progress and providing a sharp success signal, together fostering more effective and stable learning.
+============================4_['def compute_reward(tcp, obj, target, actions):\n    """\n    Reward function for controlling the robotic arm to close the window.\n\n    Inputs:\n    - tcp: Position of the robotic arm (numpy array of shape (3,))\n    - obj: Position of the window handle (numpy array of shape (3,))\n    - target: Target position the window should move to (numpy array of shape (3,))\n    - actions: Actions taken by the agent (numpy array, not used in reward calculation here)\n\n    Returns:\n    - reward: scalar total reward\n    - reward_component_dict: dictionary of individual reward components\n    """\n\n    # Temperature parameters for exponential shaping\n    temp_proximity = 6.0  # increased to sharpen gradient for proximity\n    temp_movement = 4.0   # increased for better closeness emphasis\n    temp_final = 1.0      # keep normalizing with tanh\n    \n    # Distances\n    dist_tcp_to_obj = np.linalg.norm(tcp - obj)\n    dist_obj_to_target = np.linalg.norm(obj - target)\n    \n    # Reward Components:\n    # 1) Proximity reward: encourage reaching the handle, sharper decay to improve distinction of close states\n    reach_reward = np.exp(-temp_proximity * dist_tcp_to_obj)\n\n    # 2) Movement reward: encourage moving window handle towards the target, stronger shaping to focus movement\n    movement_reward = np.exp(-temp_movement * dist_obj_to_target)\n\n    # 3) Grasp success reward: added to reflect "grasp_success" feedback from evaluation data\n    # Since "grasp_success" is binary and perfect (1.0), add grasp reward to precisely guide grasping stage\n    # Weight of grasp reward observed ~0.6 in feedback; we normalize here as a shaped function instead\n    grasp_threshold = 0.02  # threshold for considering near grasp (tuned)\n    grasp_reward = 1.0 if dist_tcp_to_obj < grasp_threshold else 0.0\n\n    # 4) In-place reward: encourage the object to remain stable near the target after being moved\n    # Can be derived from obj_to_target proximity (similar to movement but binary for close)\n    in_place_threshold = 0.03\n    in_place_reward = 1.0 if dist_obj_to_target < in_place_threshold else 0.0\n    \n    # 5) Success reward: strong reward if window is effectively closed (within success threshold)\n    success_threshold = 0.05\n    success_reward = 1.0 if dist_obj_to_target < success_threshold else 0.0\n    \n    # Weights:\n    # Increase the weight on grasp reward to 3.0 to emphasize grasping strongly because near_object=0 in eval means agent often skips proximity reward\n    # Keep reach_reward moderate at 1.5 since grasp_reward better guides closing contact\n    # Keep movement_reward 1.5 to keep pushing window towards closure\n    # Set in_place_reward and success_reward both to 5.0 for strong signals on task progress and completion\n    reward = (1.5 * reach_reward) + (3.0 * grasp_reward) + (1.5 * movement_reward) + (5.0 * in_place_reward) + (5.0 * success_reward)\n\n    # Normalize total reward to [-1,1] with tanh for stable learning\n    reward = np.tanh(temp_final * reward)\n\n    reward_component_dict = {\n        "reach_reward": reach_reward,\n        "grasp_reward": grasp_reward,\n        "movement_reward": movement_reward,\n        "in_place_reward": in_place_reward,\n        "success_reward": success_reward,\n        "total_reward": reward\n    }\n\n    return reward, reward_component_dict']
+```python
+import numpy as np
+
+def compute_reward(tcp, obj, target, actions):
+    """
+    Reward function for controlling the robotic arm to close the window.
+
+    Inputs:
+    - tcp: Position of the robotic arm (numpy array of shape (3,))
+    - obj: Position of the window handle (numpy array of shape (3,))
+    - target: Target position the window should move to (numpy array of shape (3,))
+    - actions: Actions taken by the agent (numpy array, not used in reward calculation here)
+
+    Returns:
+    - reward: scalar total reward
+    - reward_component_dict: dictionary of individual reward components
+    """
+
+    # Temperature parameters for exponential shaping
+    temp_proximity = 6.0  # increased to sharpen gradient for proximity
+    temp_movement = 4.0   # increased for better closeness emphasis
+    temp_final = 1.0      # keep normalizing with tanh
+    
+    # Distances
+    dist_tcp_to_obj = np.linalg.norm(tcp - obj)
+    dist_obj_to_target = np.linalg.norm(obj - target)
+    
+    # Reward Components:
+    # 1) Proximity reward: encourage reaching the handle, sharper decay to improve distinction of close states
+    reach_reward = np.exp(-temp_proximity * dist_tcp_to_obj)
+
+    # 2) Movement reward: encourage moving window handle towards the target, stronger shaping to focus movement
+    movement_reward = np.exp(-temp_movement * dist_obj_to_target)
+
+    # 3) Grasp success reward: added to reflect "grasp_success" feedback from evaluation data
+    # Since "grasp_success" is binary and perfect (1.0), add grasp reward to precisely guide grasping stage
+    # Weight of grasp reward observed ~0.6 in feedback; we normalize here as a shaped function instead
+    grasp_threshold = 0.02  # threshold for considering near grasp (tuned)
+    grasp_reward = 1.0 if dist_tcp_to_obj < grasp_threshold else 0.0
+
+    # 4) In-place reward: encourage the object to remain stable near the target after being moved
+    # Can be derived from obj_to_target proximity (similar to movement but binary for close)
+    in_place_threshold = 0.03
+    in_place_reward = 1.0 if dist_obj_to_target < in_place_threshold else 0.0
+    
+    # 5) Success reward: strong reward if window is effectively closed (within success threshold)
+    success_threshold = 0.05
+    success_reward = 1.0 if dist_obj_to_target < success_threshold else 0.0
+    
+    # Weights:
+    # Increase the weight on grasp reward to 3.0 to emphasize grasping strongly because near_object=0 in eval means agent often skips proximity reward
+    # Keep reach_reward moderate at 1.5 since grasp_reward better guides closing contact
+    # Keep movement_reward 1.5 to keep pushing window towards closure
+    # Set in_place_reward and success_reward both to 5.0 for strong signals on task progress and completion
+    reward = (1.5 * reach_reward) + (3.0 * grasp_reward) + (1.5 * movement_reward) + (5.0 * in_place_reward) + (5.0 * success_reward)
+
+    # Normalize total reward to [-1,1] with tanh for stable learning
+    reward = np.tanh(temp_final * reward)
+
+    reward_component_dict = {
+        "reach_reward": reach_reward,
+        "grasp_reward": grasp_reward,
+        "movement_reward": movement_reward,
+        "in_place_reward": in_place_reward,
+        "success_reward": success_reward,
+        "total_reward": reward
+    }
+
+    return reward, reward_component_dict
+```
+
+---
+
+### Explanation of the changes:
+
+**(1) Reward Components:**  
+- Added a *grasp_reward* component based on proximity of tcp to the object to explicitly reward grasping, as evaluation data shows grasp_success=1.0 but near_object=0.0, suggesting the original proxy (reach_reward) wasn't enough to incentivize grasp.  
+- Added an *in_place_reward* component to encourage the handle to stay near the target, reflecting stable closed states (inspired by `in_place_reward` in evaluation feedback).  
+- Kept reach_reward, movement_reward, and success_reward but adjusted their focus and added grasp and in_place for more nuanced guiding through subtasks.
+
+**(2) Reward Weights:**  
+- Increased grasp reward weight to 3.0 to prevent the near_object=0 issue and emphasize the arm establishing a grasp.  
+- Reduced reach reward weight moderately to 1.5 since grasp_reward now captures the key hand-to-object contact.  
+- Retained 1.5 for movement reward to keep encouraging the closing motion good enough.  
+- Strong weights (5.0) on in_place and success rewards to heavily reinforce final holding and task success.
+
+**(3) Reward Calculation:**  
+- Sharpened temperature parameters (higher temp_proximity=6.0, temp_movement=4.0) for steeper reward gradients encouraging precise positioning.  
+- Kept tanh normalization for stable reward signals, preventing excessively large rewards seen before.  
+- Added binary grasp and in-place rewards instead of continuous approximations, following observed binary nature in evaluation to improve sparsity handling.
+
+---
+
+### Three Areas of Improvement and Effectiveness:
+
+1. **Explicit Grasp Reward Added:**  
+   The near_object metric is always zero implying the agent was not clearly incentivized to approach the object prior to grasp. Adding grasp_reward explicitly guides the agent to reliably grasp, which is a critical first step.
+
+2. **In-place Reward for Stable Window Closure:**  
+   Adding in_place_reward encourages the agent not just to move the handle but to hold it stably near the target, improving consistency and success robustness, reflected in stable evaluation `in_place_reward=1.0`.
+
+3. **Sharpened Reward Gradients and Balanced Weights:**  
+   Using sharper temperature parameters and balanced weights helps provide clearer learning signals for reaching, grasping, moving, and success stages. It avoids overly large rewards which risk instability while increasing subtasks importance where needed.
+
+These improvements assist the agent in learning the complex multi-stage task in a clear sequential manner with strong task completion focus.

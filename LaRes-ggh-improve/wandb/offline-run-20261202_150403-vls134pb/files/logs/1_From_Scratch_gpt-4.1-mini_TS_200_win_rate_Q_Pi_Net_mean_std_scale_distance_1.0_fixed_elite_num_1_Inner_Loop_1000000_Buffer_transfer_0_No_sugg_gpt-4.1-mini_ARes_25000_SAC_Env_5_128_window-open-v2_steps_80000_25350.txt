@@ -1,0 +1,446 @@
+Current time steps 25350
+Best index 3  
+Rank order[3 1 0 2 4]
+============================0_['def compute_reward(tcp, obj, target, actions):\n    """\n    Inputs:\n    - tcp: np.array, shape (3,), position of the robotic arm\'s end-effector\n    - obj: np.array, shape (3,), position of the window handle\n    - target: np.array, shape (3,), target position the window should move to\n    - actions: np.array, shape (n,), action vector applied by the agent\n    \n    Returns:\n    - reward: float, the total computed reward\n    - reward_component_dict: dict, keys are component names, values are floats\n    """\n\n    # === Reward Components Explanation ===\n    # 1. Reach reward: incentive for moving the robotic arm\'s tcp close to the window handle.\n    #    Use exponential transformation for smooth gradient near the handle.\n    #    Weight increased to encourage precise positioning.\n    #\n    # 2. Grasp reward: reward the agent for effectively "grasping" or engaging the handle.\n    #    Since grasp status isn\'t given explicitly, we approximate grasp as tcp very close to obj.\n    #    Weight reduced slightly to emphasize the reaching and window opening steps more.\n    #\n    # 3. Open window reward: reward based on how close the window handle (obj) is to the target position.\n    #    This encourages the actual opening of the window after grasp.\n    #    This is the most important reward thus has the highest weight.\n    #\n    # 4. Action penalty: small penalty on action magnitude to encourage stable / minimal control effort.\n    #    Helps to avoid erratic movements and conserves energy.\n\n    # === Hyperparameters / weights ===\n    reach_w = 8.0            # increased from typical ~5 to strongly encourage arm approaching the handle\n    grasp_w = 0.3            # slightly reduced to shift focus to opening window\n    open_w = 15.0            # large weight to strongly drive window opening\n    action_penalty_w = 0.005 # modest penalty for controlling action magnitude\n\n    # === Temperature parameters for exp transforms ===\n    reach_temp = 0.3    # smaller temp => steeper gradient for proximity reward\n    open_temp = 0.4     # for opening window reward smoothness\n\n    # Compute distances\n    dist_tcp_obj = np.linalg.norm(tcp - obj)\n    dist_obj_target = np.linalg.norm(obj - target)\n\n    # Reach reward: encourage tcp close to the window handle\n    reach_reward = np.exp(-dist_tcp_obj / reach_temp)\n\n    # Grasp reward: approximate by tcp very close to obj (threshold <0.02m)\n    grasp_threshold = 0.02\n    grasp_reward = 1.0 if dist_tcp_obj < grasp_threshold else 0.0\n\n    # Open window reward: encourage window handle close to target position\n    open_reward = np.exp(-dist_obj_target / open_temp)\n\n    # Action penalty: small penalty proportional to square norm of actions\n    action_penalty = - action_penalty_w * np.sum(np.square(actions))\n\n    # Aggregate rewards with weights\n    reward = (\n        reach_w * reach_reward +\n        grasp_w * grasp_reward +\n        open_w * open_reward +\n        action_penalty\n    )\n\n    # Compose reward components dictionary for analysis\n    reward_component_dict = {\n        "reach_reward": reach_w * reach_reward,\n        "grasp_reward": grasp_w * grasp_reward,\n        "open_reward": open_w * open_reward,\n        "action_penalty": action_penalty\n    }\n\n    return reward, reward_component_dict']
+```python
+import numpy as np
+
+def compute_reward(tcp, obj, target, actions):
+    """
+    Inputs:
+    - tcp: np.array, shape (3,), position of the robotic arm's end-effector
+    - obj: np.array, shape (3,), position of the window handle
+    - target: np.array, shape (3,), target position the window should move to
+    - actions: np.array, shape (n,), action vector applied by the agent
+    
+    Returns:
+    - reward: float, the total computed reward
+    - reward_component_dict: dict, keys are component names, values are floats
+    """
+
+    # === Reward Components Explanation ===
+    # 1. Reach reward: incentive for moving the robotic arm's tcp close to the window handle.
+    #    Use exponential transformation for smooth gradient near the handle.
+    #    Weight increased to encourage precise positioning.
+    #
+    # 2. Grasp reward: reward the agent for effectively "grasping" or engaging the handle.
+    #    Since grasp status isn't given explicitly, we approximate grasp as tcp very close to obj.
+    #    Weight reduced slightly to emphasize the reaching and window opening steps more.
+    #
+    # 3. Open window reward: reward based on how close the window handle (obj) is to the target position.
+    #    This encourages the actual opening of the window after grasp.
+    #    This is the most important reward thus has the highest weight.
+    #
+    # 4. Action penalty: small penalty on action magnitude to encourage stable / minimal control effort.
+    #    Helps to avoid erratic movements and conserves energy.
+
+    # === Hyperparameters / weights ===
+    reach_w = 8.0            # increased from typical ~5 to strongly encourage arm approaching the handle
+    grasp_w = 0.3            # slightly reduced to shift focus to opening window
+    open_w = 15.0            # large weight to strongly drive window opening
+    action_penalty_w = 0.005 # modest penalty for controlling action magnitude
+
+    # === Temperature parameters for exp transforms ===
+    reach_temp = 0.3    # smaller temp => steeper gradient for proximity reward
+    open_temp = 0.4     # for opening window reward smoothness
+
+    # Compute distances
+    dist_tcp_obj = np.linalg.norm(tcp - obj)
+    dist_obj_target = np.linalg.norm(obj - target)
+
+    # Reach reward: encourage tcp close to the window handle
+    reach_reward = np.exp(-dist_tcp_obj / reach_temp)
+
+    # Grasp reward: approximate by tcp very close to obj (threshold <0.02m)
+    grasp_threshold = 0.02
+    grasp_reward = 1.0 if dist_tcp_obj < grasp_threshold else 0.0
+
+    # Open window reward: encourage window handle close to target position
+    open_reward = np.exp(-dist_obj_target / open_temp)
+
+    # Action penalty: small penalty proportional to square norm of actions
+    action_penalty = - action_penalty_w * np.sum(np.square(actions))
+
+    # Aggregate rewards with weights
+    reward = (
+        reach_w * reach_reward +
+        grasp_w * grasp_reward +
+        open_w * open_reward +
+        action_penalty
+    )
+
+    # Compose reward components dictionary for analysis
+    reward_component_dict = {
+        "reach_reward": reach_w * reach_reward,
+        "grasp_reward": grasp_w * grasp_reward,
+        "open_reward": open_w * open_reward,
+        "action_penalty": action_penalty
+    }
+
+    return reward, reward_component_dict
+```
+
+---
+
+### Summary of Improvements and Effectiveness
+
+1. **Add Action Penalty Component**  
+   Added a small penalty on the magnitude of actions to encourage smoother and more energy-efficient controls. This can improve learning stability by preventing erratic behavior and encourages refined motor control.
+
+2. **Weight Adjustment: Increased Reach and Open Window Rewards, Reduced Grasp Weight**  
+   - Reach reward weight increased to 8.0 to strongly incentivize moving the arm precisely to the window handle, a critical first step.  
+   - Open window reward weight set to 15.0 to emphasize successful task completion and actual window opening.  
+   - Grasp reward weight reduced to 0.3 since grasp is important but only an intermediate sub-task, shifting agent focus towards positional accuracy and opening.
+
+3. **Reward Calculation Changes: Exponential Transformations with Temperature**  
+   Applying exponential transforms to distance-based rewards creates smooth gradients that aid optimization, allowing the agent to receive informative feedback even at varying proximities. Temperature parameters control the sharpness of reward decay to balance exploration and precision.
+
+These improvements help break down the complex task into meaningful subgoals with more informative gradients and encourage efficient behavior that aligns with the ultimate goal: opening the window by controlling the robotic arm.
+============================1_['def compute_reward(tcp, obj, target, actions):\n    """\n    Compute a shaped reward for opening a window using a robotic arm.\n    \n    Inputs:\n    - tcp: np.array, shape (3,), position of the robotic arm\'s end effector (tool center point)\n    - obj: np.array, shape (3,), position of the window handle\n    - target: np.array, shape (3,), target position the window should move to (e.g. fully open handle position)\n    - actions: np.array, the actions applied by the agent (unused here)\n    \n    Reward Components:\n    1. Reach reward: Encourage the arm TCP to get close to the window handle.\n    2. Grasp reward: Encourage the TCP to be very close to the handle to simulate grasping (we don\'t have explicit grasp info).\n    3. Open reward: Encourage moving the window handle towards the target open position.\n    4. Smoothness penalty: Small penalty on the magnitude of the actions for smoother control.\n    \n    Reward weights and design choices:\n    - Reach reward weight increased to 8.0 for stronger guidance to approach the handle.\n    - Grasp reward weight 10.0 to emphasize almost touching the handle.\n    - Open reward weight 15.0 to prioritize actual window opening.\n    - Use exponential transformations on reach and open rewards for smoother gradients.\n    - Action penalty weight 0.01 to not overly discourage exploration while still promoting smoothness.\n    """\n    \n    # Distances\n    reach_dist = np.linalg.norm(tcp - obj)        # Distance between TCP and window handle\n    open_dist = np.linalg.norm(obj - target)      # Distance between window handle and target open position\n    \n    # Temperatures for exponential reward shaping\n    T_reach = 0.1\n    T_open = 0.05\n    \n    # Reach reward (shaped exponentially to encourage TCP close to handle)\n    reach_reward = np.exp(-reach_dist / T_reach)\n    \n    # Grasp reward: discourage distance > very small threshold, encourage very close contact\n    grasp_thresh = 0.02  # 2 cm threshold for considering handle "grasped"\n    grasp_reward = 1.0 if reach_dist < grasp_thresh else 0.0\n    \n    # Open reward (shaped exponentially for smooth gradient encouraging full opening)\n    open_reward = np.exp(-open_dist / T_open)\n    \n    # Action penalty (encourage smooth small actions)\n    action_penalty = 0.01 * np.linalg.norm(actions)**2\n    \n    # Weighted sum of rewards\n    reward = 8.0 * reach_reward + 10.0 * grasp_reward + 15.0 * open_reward - action_penalty\n    \n    reward_component_dict = {\n        "reach_reward": reach_reward,\n        "grasp_reward": grasp_reward,\n        "open_reward": open_reward,\n        "action_penalty": action_penalty,\n        "weighted_sum": reward\n    }\n    \n    return reward, reward_component_dict']
+```python
+import numpy as np
+
+def compute_reward(tcp, obj, target, actions):
+    """
+    Compute a shaped reward for opening a window using a robotic arm.
+    
+    Inputs:
+    - tcp: np.array, shape (3,), position of the robotic arm's end effector (tool center point)
+    - obj: np.array, shape (3,), position of the window handle
+    - target: np.array, shape (3,), target position the window should move to (e.g. fully open handle position)
+    - actions: np.array, the actions applied by the agent (unused here)
+    
+    Reward Components:
+    1. Reach reward: Encourage the arm TCP to get close to the window handle.
+    2. Grasp reward: Encourage the TCP to be very close to the handle to simulate grasping (we don't have explicit grasp info).
+    3. Open reward: Encourage moving the window handle towards the target open position.
+    4. Smoothness penalty: Small penalty on the magnitude of the actions for smoother control.
+    
+    Reward weights and design choices:
+    - Reach reward weight increased to 8.0 for stronger guidance to approach the handle.
+    - Grasp reward weight 10.0 to emphasize almost touching the handle.
+    - Open reward weight 15.0 to prioritize actual window opening.
+    - Use exponential transformations on reach and open rewards for smoother gradients.
+    - Action penalty weight 0.01 to not overly discourage exploration while still promoting smoothness.
+    """
+    
+    # Distances
+    reach_dist = np.linalg.norm(tcp - obj)        # Distance between TCP and window handle
+    open_dist = np.linalg.norm(obj - target)      # Distance between window handle and target open position
+    
+    # Temperatures for exponential reward shaping
+    T_reach = 0.1
+    T_open = 0.05
+    
+    # Reach reward (shaped exponentially to encourage TCP close to handle)
+    reach_reward = np.exp(-reach_dist / T_reach)
+    
+    # Grasp reward: discourage distance > very small threshold, encourage very close contact
+    grasp_thresh = 0.02  # 2 cm threshold for considering handle "grasped"
+    grasp_reward = 1.0 if reach_dist < grasp_thresh else 0.0
+    
+    # Open reward (shaped exponentially for smooth gradient encouraging full opening)
+    open_reward = np.exp(-open_dist / T_open)
+    
+    # Action penalty (encourage smooth small actions)
+    action_penalty = 0.01 * np.linalg.norm(actions)**2
+    
+    # Weighted sum of rewards
+    reward = 8.0 * reach_reward + 10.0 * grasp_reward + 15.0 * open_reward - action_penalty
+    
+    reward_component_dict = {
+        "reach_reward": reach_reward,
+        "grasp_reward": grasp_reward,
+        "open_reward": open_reward,
+        "action_penalty": action_penalty,
+        "weighted_sum": reward
+    }
+    
+    return reward, reward_component_dict
+```
+
+**Improvements & Justifications:**
+
+1. **Addition of grasp_reward component:**  
+   Added a clear grasp reward to strongly encourage the arm TCP to be very close to the handle before attempting to open the window. This simulates grasping without explicit grasp signal and encourages proper contact, a crucial subtask.
+
+2. **Exponential shaping of reach and open rewards:**  
+   Transforming these distances with exponential decay (using temperature parameters) provides a smooth gradient that gives the agent meaningful feedback even when somewhat far away, facilitating better learning over just linear or thresholded rewards.
+
+3. **Weighted emphasis on opening the window:**  
+   The open_reward weight (15.0) is higher than reaching rewards, correctly prioritizing the ultimate task of moving the window handle to the target position. This structured weighting supports the sequential nature: first approach, then grasp, then open.
+
+4. **Action penalty for smoothness:**  
+   Adding a small penalty on the squared norm of the actions encourages the agent to produce smoother, more efficient motions, which can improve policy stability and realism.
+
+Overall, these changes create a clearer, more structured reward landscape that reflects the key subtasks: approaching the handle, grasping it, and then opening the window, while encouraging smooth control.
+============================2_['def compute_reward(tcp, obj, target, actions):\n    """\n    Reward function for controlling a robotic arm to open a window.\n\n    Input:\n    - tcp: np.array, position of the robotic arm\'s tool center point (3D)\n    - obj: np.array, position of the window handle (3D)\n    - target: np.array, target window position (3D)\n    - actions: np.array, actions taken by the agent (not directly used here, but could be for penalizing large actions)\n\n    Reward components and reasoning:\n\n    1) Reach handle reward (reach_handle_reward):\n       Encourage the arm to move its TCP close to the window handle.\n       A smooth negative distance with an exponential scaling is used.\n       Temperature parameter allows tuning of sharpness of reward gradient.\n\n    2) Grasp handle reward (grasp_handle_reward):\n       Once TCP is very close to the handle (within threshold), encourage "grasping".\n       We simulate the grasp reward by a significant bonus if TCP is very close (<= 0.05m).\n       This encourages the agent to actually reach the handle precisely before opening.\n\n    3) Pull window reward (pull_reward):\n       Encourage the agent to move the window from its initial handle position closer to the target position.\n       This is measured by the reduction in distance between obj and target compared to the initial distance.\n       Exponential scaling helps create a smoother gradient to push the agent to open the window fully.\n\n    4) Action penalty (action_penalty):\n       Penalize large actions to encourage smooth and efficient movements.\n\n    Reward weights:\n    - Reach handle is weighted moderately to encourage reaching.\n    - Grasp reward is a larger bonus to emphasize precise contact.\n    - Pull reward has a strong weight since opening the window is the main goal.\n    - Action penalty is small but non-zero.\n\n    Changes from a baseline:\n    - Added exponential scaling to reach and pull rewards for smoother gradients and better learning signal.\n    - Added grasp precision reward explicitly to ensure arm actually reaches handle well before attempting to open.\n    - Adjusted weights to prioritize pull (window opening) over reaching, but still encourage reach and grasp.\n    - Included action penalty to discourage erratic behavior.\n\n    """\n\n    # Temperatures for exp scaling of reward components\n    reach_temp = 10.0\n    pull_temp = 10.0\n\n    # Distance from TCP (end-effector) to handle\n    dist_tcp_obj = np.linalg.norm(tcp - obj)\n\n    # Distance from window handle to target (how much window is opened)\n    dist_obj_target = np.linalg.norm(obj - target)\n\n    # Initial distance from handle to target (assumed known; else use initial at start)\n    # Since no initial distance input, assume initial is maximal distance on first call,\n    # but here treat as a constant for reward shaping.\n    # One approach: the environment should normalize obj, target so that initial distance is near 1.0,\n    # so we can normalize accordingly. To be safe, treat initial dist as 1.0\n    initial_dist = 1.0\n\n    # 1) Reach the handle reward (encourage moving tcp close to handle)\n    reach_handle_reward = np.exp(-reach_temp * dist_tcp_obj)\n\n    # 2) Grasp reward: add bonus if TCP is very close to handle (simulate grasp/contact)\n    grasp_threshold = 0.05  # 5 cm threshold for grasp\n    grasp_handle_reward = 1.0 if dist_tcp_obj <= grasp_threshold else 0.0\n\n    # 3) Pull window reward based on decreased distance from handle to target.\n    # We scale the difference normalized by initial distance to give a positive reward for opening.\n    pull_reward = np.exp(-pull_temp * dist_obj_target) - np.exp(-pull_temp * initial_dist)\n\n    # 4) Action penalty: prevent excessive action magnitudes\n    action_penalty = -0.001 * np.linalg.norm(actions)\n\n    # Reward weights\n    reach_weight = 1.5       # moderate weight for reaching\n    grasp_weight = 3.0       # high weight to reward grasp/contact\n    pull_weight = 5.0        # highest weight since opening the window is ultimate goal\n    action_penalty_weight = 1.0  # multiplied factor for action penalty\n\n    reward = (\n        reach_weight * reach_handle_reward\n        + grasp_weight * grasp_handle_reward\n        + pull_weight * pull_reward\n        + action_penalty_weight * action_penalty\n    )\n\n    reward_components = {\n        "reach_handle_reward": reach_handle_reward,\n        "grasp_handle_reward": grasp_handle_reward,\n        "pull_reward": pull_reward,\n        "action_penalty": action_penalty,\n    }\n\n    return reward, reward_components']
+```python
+import numpy as np
+
+def compute_reward(tcp, obj, target, actions):
+    """
+    Reward function for controlling a robotic arm to open a window.
+
+    Input:
+    - tcp: np.array, position of the robotic arm's tool center point (3D)
+    - obj: np.array, position of the window handle (3D)
+    - target: np.array, target window position (3D)
+    - actions: np.array, actions taken by the agent (not directly used here, but could be for penalizing large actions)
+
+    Reward components and reasoning:
+
+    1) Reach handle reward (reach_handle_reward):
+       Encourage the arm to move its TCP close to the window handle.
+       A smooth negative distance with an exponential scaling is used.
+       Temperature parameter allows tuning of sharpness of reward gradient.
+
+    2) Grasp handle reward (grasp_handle_reward):
+       Once TCP is very close to the handle (within threshold), encourage "grasping".
+       We simulate the grasp reward by a significant bonus if TCP is very close (<= 0.05m).
+       This encourages the agent to actually reach the handle precisely before opening.
+
+    3) Pull window reward (pull_reward):
+       Encourage the agent to move the window from its initial handle position closer to the target position.
+       This is measured by the reduction in distance between obj and target compared to the initial distance.
+       Exponential scaling helps create a smoother gradient to push the agent to open the window fully.
+
+    4) Action penalty (action_penalty):
+       Penalize large actions to encourage smooth and efficient movements.
+
+    Reward weights:
+    - Reach handle is weighted moderately to encourage reaching.
+    - Grasp reward is a larger bonus to emphasize precise contact.
+    - Pull reward has a strong weight since opening the window is the main goal.
+    - Action penalty is small but non-zero.
+
+    Changes from a baseline:
+    - Added exponential scaling to reach and pull rewards for smoother gradients and better learning signal.
+    - Added grasp precision reward explicitly to ensure arm actually reaches handle well before attempting to open.
+    - Adjusted weights to prioritize pull (window opening) over reaching, but still encourage reach and grasp.
+    - Included action penalty to discourage erratic behavior.
+
+    """
+
+    # Temperatures for exp scaling of reward components
+    reach_temp = 10.0
+    pull_temp = 10.0
+
+    # Distance from TCP (end-effector) to handle
+    dist_tcp_obj = np.linalg.norm(tcp - obj)
+
+    # Distance from window handle to target (how much window is opened)
+    dist_obj_target = np.linalg.norm(obj - target)
+
+    # Initial distance from handle to target (assumed known; else use initial at start)
+    # Since no initial distance input, assume initial is maximal distance on first call,
+    # but here treat as a constant for reward shaping.
+    # One approach: the environment should normalize obj, target so that initial distance is near 1.0,
+    # so we can normalize accordingly. To be safe, treat initial dist as 1.0
+    initial_dist = 1.0
+
+    # 1) Reach the handle reward (encourage moving tcp close to handle)
+    reach_handle_reward = np.exp(-reach_temp * dist_tcp_obj)
+
+    # 2) Grasp reward: add bonus if TCP is very close to handle (simulate grasp/contact)
+    grasp_threshold = 0.05  # 5 cm threshold for grasp
+    grasp_handle_reward = 1.0 if dist_tcp_obj <= grasp_threshold else 0.0
+
+    # 3) Pull window reward based on decreased distance from handle to target.
+    # We scale the difference normalized by initial distance to give a positive reward for opening.
+    pull_reward = np.exp(-pull_temp * dist_obj_target) - np.exp(-pull_temp * initial_dist)
+
+    # 4) Action penalty: prevent excessive action magnitudes
+    action_penalty = -0.001 * np.linalg.norm(actions)
+
+    # Reward weights
+    reach_weight = 1.5       # moderate weight for reaching
+    grasp_weight = 3.0       # high weight to reward grasp/contact
+    pull_weight = 5.0        # highest weight since opening the window is ultimate goal
+    action_penalty_weight = 1.0  # multiplied factor for action penalty
+
+    reward = (
+        reach_weight * reach_handle_reward
+        + grasp_weight * grasp_handle_reward
+        + pull_weight * pull_reward
+        + action_penalty_weight * action_penalty
+    )
+
+    reward_components = {
+        "reach_handle_reward": reach_handle_reward,
+        "grasp_handle_reward": grasp_handle_reward,
+        "pull_reward": pull_reward,
+        "action_penalty": action_penalty,
+    }
+
+    return reward, reward_components
+```
+
+### Summary of improvements:
+
+1. **Added exponential scaling for reach and pull rewards**:  
+   Using `np.exp(-temperature * distance)` shapes the reward to provide smoother gradients and more informative feedback as the agent approaches goals, compared to simple linear negative distances. This can speed up learning by better distinguishing small improvements near target poses.
+
+2. **Introduced explicit grasp reward**:  
+   A discrete bonus reward for getting the TCP very close to the handle encourages precise positioning before attempting to open the window. This sub-goal is critical for the sequential nature of the task (reach → grasp → pull). Without this, the agent may try to pull the window without proper contact.
+
+3. **Action penalty**:  
+   Small regularization on action magnitude discourages jittery or overly aggressive motions, promoting smoother and more efficient behavior that is likely beneficial for real robotic deployment and better training stability.
+
+These improvements together create a clear curriculum for learning: first reach precisely, then grasp, then pull to open, while controlling motion smoothness—leading to a more effective and sample-efficient training process.
+============================3_['def compute_reward(tcp, obj, target, actions):\n    import numpy as np\n\n    # Distances for rewards\n    # Distance from robotic arm tcp to window handle obj\n    tcp_to_obj_dist = np.linalg.norm(tcp - obj)\n    # Distance from window handle obj to target position (target window open position)\n    obj_to_target_dist = np.linalg.norm(obj - target)\n\n    # Reward Weights\n    weight_reach = 5.0  # Encourage reaching the handle\n    weight_turn = 10.0  # Encourage moving the window handle towards target (opening)\n    weight_action_penalty = 0.01  # Small penalty to encourage efficient use of actions\n\n    # Temperature parameters for exponentials, to normalize rewards\n    temp_reach = 0.1\n    temp_turn = 0.05\n\n    reward_reach = np.exp(-tcp_to_obj_dist / temp_reach) * weight_reach\n    reward_turn = np.exp(-obj_to_target_dist / temp_turn) * weight_turn\n    reward_action_penalty = -weight_action_penalty * np.sum(np.square(actions))\n\n    # Total reward is sum of components\n    reward = reward_reach + reward_turn + reward_action_penalty\n\n    reward_component_dict = {\n        "reach_reward": reward_reach,\n        "turn_reward": reward_turn,\n        "action_penalty": reward_action_penalty\n    }\n    return reward, reward_component_dict']
+```python
+def compute_reward(tcp, obj, target, actions):
+    import numpy as np
+
+    # Distances for rewards
+    # Distance from robotic arm tcp to window handle obj
+    tcp_to_obj_dist = np.linalg.norm(tcp - obj)
+    # Distance from window handle obj to target position (target window open position)
+    obj_to_target_dist = np.linalg.norm(obj - target)
+
+    # Reward Weights
+    weight_reach = 5.0  # Encourage reaching the handle
+    weight_turn = 10.0  # Encourage moving the window handle towards target (opening)
+    weight_action_penalty = 0.01  # Small penalty to encourage efficient use of actions
+
+    # Temperature parameters for exponentials, to normalize rewards
+    temp_reach = 0.1
+    temp_turn = 0.05
+
+    reward_reach = np.exp(-tcp_to_obj_dist / temp_reach) * weight_reach
+    reward_turn = np.exp(-obj_to_target_dist / temp_turn) * weight_turn
+    reward_action_penalty = -weight_action_penalty * np.sum(np.square(actions))
+
+    # Total reward is sum of components
+    reward = reward_reach + reward_turn + reward_action_penalty
+
+    reward_component_dict = {
+        "reach_reward": reward_reach,
+        "turn_reward": reward_turn,
+        "action_penalty": reward_action_penalty
+    }
+    return reward, reward_component_dict
+```
+
+---
+
+### Explanation of Reward Components
+(1) **Reward Components**:
+- Added `reach_reward`: to encourage the robotic arm to move its tool center point (tcp) close to the window handle (obj). This helps guide the agent toward the handle before attempting to open the window.
+- Added `turn_reward`: to encourage the window handle (obj) to reach the target position (window opened). This guides the agent to actually open the window after reaching the handle.
+- Added a small `action_penalty` on the magnitude of actions to encourage energy-efficient, smooth motions.
+
+(2) **Reward Weights**:
+- Increased the weight on `turn_reward` (10.0) relative to `reach_reward` (5.0) to prioritize opening the window once the arm is close enough, reinforcing the overall task goal.
+- A small weight (0.01) was added as a penalty on action magnitude to prevent excessive or random movements.
+
+(3) **Reward Calculation**:
+- Applied exponential transforms with temperature parameters to both distances for smooth gradients and normalized reward scaling.
+- This encourages the agent to reduce distance quickly and steadily, rather than oscillating near target positions.
+
+---
+
+### Three Areas of Improvement and Effectiveness
+
+1. **Breaking down task into subtasks with separate rewards**:  
+   Adding explicit reach and turn rewards guides the agent stepwise, enabling easier learning — first to reach, then to open.
+
+2. **Exponential transforms with temperature scaling**:  
+   This produces smooth reward shaping, preventing sparse binary rewards and encouraging continuous improvement in proximity measures.
+
+3. **Efficiency penalty on actions**:  
+   Small penalty encourages the agent to use minimal necessary force/movement, helping robustness and energy efficiency, leading to more deliberate and controlled behavior.
+
+These modifications focus the agent on the critical aspects of the task and incentivize learning a stable and energy-efficient policy for opening the window.
+============================4_['def compute_reward(tcp, obj, target, actions):\n    """\n    Compute the reward for the robotic arm opening the window.\n\n    Inputs:\n    - tcp: numpy array (3,) position of the robotic arm (end effector)\n    - obj: numpy array (3,) position of the window handle\n    - target: numpy array (3,) target position that the window handle should move to (opened position)\n    - actions: numpy array of the actions taken (not used directly in this reward but kept for API consistency)\n\n    Returns:\n    - reward: scalar reward value\n    - reward_component_dict: dictionary of individual reward components\n    """\n\n    reward_component_dict = {}\n\n    # (1) Reach Reward: Encourage TCP to move close to the window handle\n    # Distance from tcp to obj (window handle)\n    dist_tcp_obj = np.linalg.norm(tcp - obj)\n    # Use an exponential decay to provide smooth gradient for approach\n    reach_temp = 0.05\n    reach_reward = np.exp(-dist_tcp_obj / reach_temp)\n    reward_component_dict[\'reach_reward\'] = reach_reward\n\n    # (2) Manipulation Reward: Encourage moving the handle from initial position to the target open position\n    # Distance from obj to target (how far the handle is moved toward open position)\n    dist_obj_target = np.linalg.norm(obj - target)\n    # The less the distance, the better. We reward based on how close the handle is to the open position\n    open_temp = 0.1\n    open_reward = np.exp(-dist_obj_target / open_temp)\n    reward_component_dict[\'open_reward\'] = open_reward\n\n    # (3) Success Reward: Large bonus for successfully opening (handle sufficiently close to target)\n    success_threshold = 0.04  # threshold for considering the window opened\n    success = dist_obj_target < success_threshold\n    success_reward = 1.0 if success else 0.0\n    reward_component_dict[\'success_reward\'] = success_reward\n\n    # (4) Control Penalty: Small penalty on actions to encourage smoothness and economy of motion\n    control_penalty = 0.001 * np.sum(np.square(actions))\n    reward_component_dict[\'control_penalty\'] = -control_penalty\n\n    # Weighting components:\n    # Reach reward weighted moderately to encourage initial approach\n    w_reach = 3.0\n    # Open reward weighted heavily to encourage handle manipulation\n    w_open = 6.0\n    # Success reward weighted highest for task completion\n    w_success = 10.0\n    # Control penalty is negative and lightly weighted to discourage unnecessary movement\n    w_ctrl = 1.0\n\n    reward = w_reach * reach_reward + w_open * open_reward + w_success * success_reward - w_ctrl * control_penalty\n\n    return reward, reward_component_dict']
+```python
+import numpy as np
+
+def compute_reward(tcp, obj, target, actions):
+    """
+    Compute the reward for the robotic arm opening the window.
+
+    Inputs:
+    - tcp: numpy array (3,) position of the robotic arm (end effector)
+    - obj: numpy array (3,) position of the window handle
+    - target: numpy array (3,) target position that the window handle should move to (opened position)
+    - actions: numpy array of the actions taken (not used directly in this reward but kept for API consistency)
+
+    Returns:
+    - reward: scalar reward value
+    - reward_component_dict: dictionary of individual reward components
+    """
+
+    reward_component_dict = {}
+
+    # (1) Reach Reward: Encourage TCP to move close to the window handle
+    # Distance from tcp to obj (window handle)
+    dist_tcp_obj = np.linalg.norm(tcp - obj)
+    # Use an exponential decay to provide smooth gradient for approach
+    reach_temp = 0.05
+    reach_reward = np.exp(-dist_tcp_obj / reach_temp)
+    reward_component_dict['reach_reward'] = reach_reward
+
+    # (2) Manipulation Reward: Encourage moving the handle from initial position to the target open position
+    # Distance from obj to target (how far the handle is moved toward open position)
+    dist_obj_target = np.linalg.norm(obj - target)
+    # The less the distance, the better. We reward based on how close the handle is to the open position
+    open_temp = 0.1
+    open_reward = np.exp(-dist_obj_target / open_temp)
+    reward_component_dict['open_reward'] = open_reward
+
+    # (3) Success Reward: Large bonus for successfully opening (handle sufficiently close to target)
+    success_threshold = 0.04  # threshold for considering the window opened
+    success = dist_obj_target < success_threshold
+    success_reward = 1.0 if success else 0.0
+    reward_component_dict['success_reward'] = success_reward
+
+    # (4) Control Penalty: Small penalty on actions to encourage smoothness and economy of motion
+    control_penalty = 0.001 * np.sum(np.square(actions))
+    reward_component_dict['control_penalty'] = -control_penalty
+
+    # Weighting components:
+    # Reach reward weighted moderately to encourage initial approach
+    w_reach = 3.0
+    # Open reward weighted heavily to encourage handle manipulation
+    w_open = 6.0
+    # Success reward weighted highest for task completion
+    w_success = 10.0
+    # Control penalty is negative and lightly weighted to discourage unnecessary movement
+    w_ctrl = 1.0
+
+    reward = w_reach * reach_reward + w_open * open_reward + w_success * success_reward - w_ctrl * control_penalty
+
+    return reward, reward_component_dict
+```
+
+---
+**Analysis and design decisions:**
+
+(1) **Reward Components:**
+- Added a "reach_reward" component that exponentially encourages the arm TCP to move closer to the window handle, which is a prerequisite subgoal before manipulating the handle.
+- Added an "open_reward" component that exponentially encourages the window handle (object) to move toward the target open position. This guides not just reaching but actual window opening.
+- Added an explicit "success_reward" that yields a large bonus once the window handle is sufficiently close to the opened target position.
+- Kept a small "control_penalty" on the action magnitude to encourage smoother, economically-controlled movements without killing exploratory behavior.
+
+(2) **Reward Weights:**
+- Weighted "open_reward" (6.0) higher than "reach_reward" (3.0) because opening the window (handle manipulation) is the core task after reaching.
+- Weighted "success_reward" highest (10.0) to strongly incentivize completing the task.
+- Control penalty weighted low (1.0) to encourage efficiency but not prevent exploration.
+
+(3) **Reward Calculation:**
+- Used exp(-distance/temperature) for reach and open rewards, which gives smoothly diminishing rewards with distance and easy gradients.
+- Selected distinct temperature scalings for reach (0.05) and open (0.1) to reflect different precision needs: reaching requires more precise proximity to grasp handle, opening allows a bit more tolerance.
+- Returned individual components to enable diagnostic insights during training.
+
+---
+**Three Areas of Improvement & Effectiveness:**
+
+1. **Decomposed reward into reach and open components:** Allows agent to learn sequential subgoals (get to handle, then open window) smoothly rather than relying on sparse final success reward only. This helps with credit assignment and accelerates learning.
+
+2. **Use of exponential transformations with temperature parameters:** Provides smooth gradients for distances, avoiding sparse or overly brittle rewards. Temperatures balance sensitivity and robustness to small errors.
+
+3. **Inclusion of a control penalty:** Discourages erratic or overly aggressive actions, encouraging smoother and safer manipulation behavior, which is critical for real robotic arm control tasks.
+
+These improvements collectively lead to better-guided exploration, faster convergence, and more natural manipulation policies for opening the window.

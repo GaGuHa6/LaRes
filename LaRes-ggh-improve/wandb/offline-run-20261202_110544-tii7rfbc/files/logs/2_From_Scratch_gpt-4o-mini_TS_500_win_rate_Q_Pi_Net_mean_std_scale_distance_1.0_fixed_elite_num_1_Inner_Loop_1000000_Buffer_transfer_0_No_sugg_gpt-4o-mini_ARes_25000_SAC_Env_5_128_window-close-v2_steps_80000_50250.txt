@@ -1,0 +1,278 @@
+Current time steps 50250
+Best index 4  
+Rank order[4 1 3 0 2]
+============================0_['def compute_reward(tcp, obj, target, actions):\n    # Initialize the reward and reward component dictionary\n    reward = 0.0\n    reward_component_dict = {\n        "proximity_reward": 0.0,\n        "action_reward": 0.0,\n        "success_reward": 0.0,\n        "grasping_reward": 0.0  # New reward component for better grasping incentive\n    }\n    \n    # Calculate distance to the window handle and the target position\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    distance_to_target = np.linalg.norm(obj - target)\n    \n    # Reward component for proximity to the handle (encouragement to get closer)\n    if distance_to_handle < 0.05:  # Closer threshold for better control\n        reward_component_dict["proximity_reward"] = 2.0  # High reward for being very close\n    else:\n        reward_component_dict["proximity_reward"] = -distance_to_handle * 0.5  # Penalty for being far\n    \n    # New reward component for successful grasping\n    if np.linalg.norm(tcp - obj) < 0.1:  # Condition to check if the robotic arm is near enough to grasp\n        reward_component_dict["grasping_reward"] = 1.0  # Reward for being close enough to grasp\n        \n    # Reward component for actions taken (encouragement of efficient actions)\n    reward_component_dict["action_reward"] = -np.sum(np.square(actions)) * 0.05  # Smaller penalty for larger actions\n    \n    # Reward component for success (reaching target)\n    if distance_to_target < 0.05:  # Close enough to consider it successful\n        reward_component_dict["success_reward"] = 15.0  # Increased reward for successfully closing the window\n    \n    # Aggregate the total reward from components\n    reward += reward_component_dict["proximity_reward"]\n    reward += reward_component_dict["action_reward"]\n    reward += reward_component_dict["success_reward"]\n    reward += reward_component_dict["grasping_reward"]  # Include grasping reward\n    \n    # Normalization to ensure rewards remain bounded\n    temp = 1.0  # Temperature parameter for reward scaling\n    reward = np.exp(reward / temp) - 1  # Apply exponential to reward for bounded growth\n    \n    return reward, reward_component_dict']
+```python
+def compute_reward(tcp, obj, target, actions):
+    # Initialize the reward and reward component dictionary
+    reward = 0.0
+    reward_component_dict = {
+        "proximity_reward": 0.0,
+        "action_reward": 0.0,
+        "success_reward": 0.0,
+        "grasping_reward": 0.0  # New reward component for better grasping incentive
+    }
+    
+    # Calculate distance to the window handle and the target position
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    distance_to_target = np.linalg.norm(obj - target)
+    
+    # Reward component for proximity to the handle (encouragement to get closer)
+    if distance_to_handle < 0.05:  # Closer threshold for better control
+        reward_component_dict["proximity_reward"] = 2.0  # High reward for being very close
+    else:
+        reward_component_dict["proximity_reward"] = -distance_to_handle * 0.5  # Penalty for being far
+    
+    # New reward component for successful grasping
+    if np.linalg.norm(tcp - obj) < 0.1:  # Condition to check if the robotic arm is near enough to grasp
+        reward_component_dict["grasping_reward"] = 1.0  # Reward for being close enough to grasp
+        
+    # Reward component for actions taken (encouragement of efficient actions)
+    reward_component_dict["action_reward"] = -np.sum(np.square(actions)) * 0.05  # Smaller penalty for larger actions
+    
+    # Reward component for success (reaching target)
+    if distance_to_target < 0.05:  # Close enough to consider it successful
+        reward_component_dict["success_reward"] = 15.0  # Increased reward for successfully closing the window
+    
+    # Aggregate the total reward from components
+    reward += reward_component_dict["proximity_reward"]
+    reward += reward_component_dict["action_reward"]
+    reward += reward_component_dict["success_reward"]
+    reward += reward_component_dict["grasping_reward"]  # Include grasping reward
+    
+    # Normalization to ensure rewards remain bounded
+    temp = 1.0  # Temperature parameter for reward scaling
+    reward = np.exp(reward / temp) - 1  # Apply exponential to reward for bounded growth
+    
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+1. **Addition of Grasping Reward**: The inclusion of a grasping reward encourages the agent to optimize its grasping behavior, directly addressing the need for close interaction with the window handle. This feedback mechanism will help reinforce successful grasps, which is critical for the task.
+
+2. **Increased Proximity Reward and Adjusted Rewards for Distance Penalty**: The threshold for the proximity reward has been tightened, and the penalty for being far from the handle has been reduced. This change encourages the agent to focus more on getting close to the handle, which is a crucial step in the window-closing task.
+
+3. **Higher Success Reward**: The success reward has been significantly increased to draw attention to completing the task. This adjustment emphasizes the importance of reaching the target and will motivate the agent to prioritize successful efforts in closing the window, thereby potentially increasing the win rate.
+
+These changes target the core issues indicated by zero success rates and negative reward feedback, thereby promoting the agent’s learning trajectory toward fulfilling the task successfully.
+============================1_['def compute_reward(tcp, obj, target, actions):\n    # Initialize the reward and reward component dictionary\n    reward = 0.0\n    reward_component_dict = {\n        "proximity_reward": 0.0,\n        "action_reward": 0.0,\n        "success_reward": 0.0\n    }\n    \n    # Calculate distance to the window handle\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    distance_to_target = np.linalg.norm(obj - target)\n    \n    # Reward component for proximity to the handle (encouragemnet to get closer)\n    if distance_to_handle < 0.1:\n        reward_component_dict["proximity_reward"] = 1.0  # High reward for being very close\n    else:\n        reward_component_dict["proximity_reward"] = -distance_to_handle  # Penalty for being far\n    \n    # Reward component for actions taken\n    reward_component_dict["action_reward"] = -np.sum(np.square(actions)) * 0.1  # Penalize larger actions to encourage smoother movement\n    \n    # Reward component for success (reaching target)\n    if distance_to_target < 0.05:  # Close enough to consider it successful\n        reward_component_dict["success_reward"] = 10.0  # High reward for successfully closing the window\n    \n    # Aggregate the total reward from components\n    reward += reward_component_dict["proximity_reward"]\n    reward += reward_component_dict["action_reward"]\n    reward += reward_component_dict["success_reward"]\n    \n    # Normalization to ensure rewards remain bounded\n    temp = 1.0  # Temperature parameter for reward scaling\n    reward = np.exp(reward / temp) - 1  # Apply exponential to reward for bounded growth\n    \n    return reward, reward_component_dict']
+```python
+def compute_reward(tcp, obj, target, actions):
+    # Initialize the reward and reward component dictionary
+    reward = 0.0
+    reward_component_dict = {
+        "proximity_reward": 0.0,
+        "action_reward": 0.0,
+        "success_reward": 0.0
+    }
+    
+    # Calculate distance to the window handle
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    distance_to_target = np.linalg.norm(obj - target)
+    
+    # Reward component for proximity to the handle (encouragemnet to get closer)
+    if distance_to_handle < 0.1:
+        reward_component_dict["proximity_reward"] = 1.0  # High reward for being very close
+    else:
+        reward_component_dict["proximity_reward"] = -distance_to_handle  # Penalty for being far
+    
+    # Reward component for actions taken
+    reward_component_dict["action_reward"] = -np.sum(np.square(actions)) * 0.1  # Penalize larger actions to encourage smoother movement
+    
+    # Reward component for success (reaching target)
+    if distance_to_target < 0.05:  # Close enough to consider it successful
+        reward_component_dict["success_reward"] = 10.0  # High reward for successfully closing the window
+    
+    # Aggregate the total reward from components
+    reward += reward_component_dict["proximity_reward"]
+    reward += reward_component_dict["action_reward"]
+    reward += reward_component_dict["success_reward"]
+    
+    # Normalization to ensure rewards remain bounded
+    temp = 1.0  # Temperature parameter for reward scaling
+    reward = np.exp(reward / temp) - 1  # Apply exponential to reward for bounded growth
+    
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+1. **Proximity Reward Enhancements**: The component for being close to the window handle encourages the agent to navigate accurately towards the target. A high reward is given when very close, promoting goal-directed behavior.
+
+2. **Action Penalty**: The modification to penalize the square of the action magnitudes encourages smoother movements and discourages erratic behavior, providing a more stable control of the robotic arm.
+
+3. **Success Reward Scaling**: The success reward is substantially increased to emphasize the importance of completing the task efficiently, motivating the agent to prioritize reaching the target position quickly.
+
+These improvements are aimed at guiding the robotic arm more effectively towards closing the window by optimizing both the learning process and the performance outcomes of tasks.
+============================2_['def compute_reward(tcp, obj, target, actions):\n    # Initialize the reward and reward component dictionary\n    reward = 0.0\n    reward_component_dict = {\n        "proximity_reward": 0.0,\n        "action_reward": 0.0,\n        "success_reward": 0.0,\n        "grasp_reward": 0.0,\n        "in_place_reward": 0.0\n    }\n    \n    # Calculate distances\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    distance_to_target = np.linalg.norm(obj - target)\n\n    # Reward component for proximity to the handle (encouragement to get closer)\n    if distance_to_handle < 0.05:\n        reward_component_dict["proximity_reward"] = 3.0  # High reward for being very close\n    else:\n        reward_component_dict["proximity_reward"] = -2.0 * distance_to_handle  # Penalty for being far.\n    \n    # Reward for grasp success (assume grasp_success is observed, should be part of the metric)\n    if distance_to_handle < 0.1:  # Assuming it\'s a successful grasp\n        reward_component_dict["grasp_reward"] = 0.5  # Reward for successfully grasping the handle\n    else:\n        reward_component_dict["grasp_reward"] = -0.5 * distance_to_handle  # Penalty for not grasping effectively\n\n    # Reward component for actions taken, promoting smoother actions\n    reward_component_dict["action_reward"] = -np.sum(np.square(actions)) * 0.05  # Reduced penalty for smoother movement\n\n    # Success condition reward\n    if distance_to_target < 0.02:  # Tighter success condition for better granularity\n        reward_component_dict["success_reward"] = 15.0  # Increased reward for successful action\n    \n    # A reward for keeping the object in place (optional consideration)\n    if distance_to_handle < 0.1:\n        reward_component_dict["in_place_reward"] = 0.1  # Encouragement for maintaining grasp\n\n    # Aggregate the total reward from components\n    reward += reward_component_dict["proximity_reward"]\n    reward += reward_component_dict["action_reward"]\n    reward += reward_component_dict["success_reward"]\n    reward += reward_component_dict["grasp_reward"]\n    reward += reward_component_dict["in_place_reward"]\n\n    # Normalization to ensure rewards remain bounded\n    temp = 0.5  # Temperature parameter for reward scaling\n    reward = np.exp(reward / temp) - 1  # Apply exponential to reward for bounded growth\n    \n    return reward, reward_component_dict']
+```python
+def compute_reward(tcp, obj, target, actions):
+    # Initialize the reward and reward component dictionary
+    reward = 0.0
+    reward_component_dict = {
+        "proximity_reward": 0.0,
+        "action_reward": 0.0,
+        "success_reward": 0.0,
+        "grasp_reward": 0.0,
+        "in_place_reward": 0.0
+    }
+    
+    # Calculate distances
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    distance_to_target = np.linalg.norm(obj - target)
+
+    # Reward component for proximity to the handle (encouragement to get closer)
+    if distance_to_handle < 0.05:
+        reward_component_dict["proximity_reward"] = 3.0  # High reward for being very close
+    else:
+        reward_component_dict["proximity_reward"] = -2.0 * distance_to_handle  # Penalty for being far.
+    
+    # Reward for grasp success (assume grasp_success is observed, should be part of the metric)
+    if distance_to_handle < 0.1:  # Assuming it's a successful grasp
+        reward_component_dict["grasp_reward"] = 0.5  # Reward for successfully grasping the handle
+    else:
+        reward_component_dict["grasp_reward"] = -0.5 * distance_to_handle  # Penalty for not grasping effectively
+
+    # Reward component for actions taken, promoting smoother actions
+    reward_component_dict["action_reward"] = -np.sum(np.square(actions)) * 0.05  # Reduced penalty for smoother movement
+
+    # Success condition reward
+    if distance_to_target < 0.02:  # Tighter success condition for better granularity
+        reward_component_dict["success_reward"] = 15.0  # Increased reward for successful action
+    
+    # A reward for keeping the object in place (optional consideration)
+    if distance_to_handle < 0.1:
+        reward_component_dict["in_place_reward"] = 0.1  # Encouragement for maintaining grasp
+
+    # Aggregate the total reward from components
+    reward += reward_component_dict["proximity_reward"]
+    reward += reward_component_dict["action_reward"]
+    reward += reward_component_dict["success_reward"]
+    reward += reward_component_dict["grasp_reward"]
+    reward += reward_component_dict["in_place_reward"]
+
+    # Normalization to ensure rewards remain bounded
+    temp = 0.5  # Temperature parameter for reward scaling
+    reward = np.exp(reward / temp) - 1  # Apply exponential to reward for bounded growth
+    
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+1. **Enhanced Proximity and Grasp Reward**: By increasing the rewards for being very close to the handle and providing a grasp reward when close, the agent is encouraged to focus on effectively reaching and holding the window handle, which is crucial for closing the window.
+
+2. **Tighter Success Conditions**: The success condition is made more stringent by tightening the distance to the target. This adjustment helps the agent learn that it must not only reach but also be precise in its movements, thereby driving better behavior over time.
+
+3. **Reduced Action Penalty**: Lowering the magnitude of action penalties encourages more frequent exploration of actions by promoting fine-tuning of limb movements. This flexibility can yield improved learning of effective action trajectories necessary for grasping and window closing tasks.
+
+These adjustments are intended to guide the agent more effectively toward achieving the task of closing the window while addressing the issues reflected in the evaluation feedback and improving overall learning outcomes.
+============================3_['def compute_reward(tcp, obj, target, actions):\n    # Initialize the reward and reward component dictionary\n    reward = 0.0\n    reward_component_dict = {\n        "proximity_reward": 0.0,\n        "action_reward": 0.0,\n        "grasp_reward": 0.0,\n        "success_reward": 0.0\n    }\n    \n    # Calculate distances\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    distance_to_target = np.linalg.norm(obj - target)\n    \n    # Add reward for proximity to the window handle\n    # Encouraging the agent to approach the handle effectively\n    if distance_to_handle < 0.1:\n        reward_component_dict["proximity_reward"] = 5.0  # Increased reward for being close\n    else:\n        reward_component_dict["proximity_reward"] = -distance_to_handle  # Penalty for being far from the handle\n    \n    # Add action reward for controlling smoothness in actions\n    reward_component_dict["action_reward"] = -np.sum(np.square(actions)) * 0.05  # Smaller penalty to encourage exploration\n\n    # Reward for successful grasping (if it applies in this context)\n    if distance_to_handle < 0.05:  # Closer to consider it as successful grasp\n        reward_component_dict["grasp_reward"] = 2.0  # Reward for being in a good position to grasp\n    \n    # Reward for success in closing the window\n    if distance_to_target < 0.05:  # Close enough to consider it successful\n        reward_component_dict["success_reward"] = 15.0  # High reward to ensure motivation for achieving the task\n    \n    # Aggregate the total reward from components\n    reward += (reward_component_dict["proximity_reward"] +\n               reward_component_dict["action_reward"] +\n               reward_component_dict["grasp_reward"] +\n               reward_component_dict["success_reward"])\n    \n    # Normalization to ensure rewards remain bounded\n    temp = 1.0  # Temperature parameter for reward scaling\n    reward = np.exp(reward / temp) - 1  # Apply exponential to reward for bounded growth\n    \n    return reward, reward_component_dict']
+Given the feedback from the current policy, it is clear that the win rate is at 0.0 and there is a disconnect between the designed reward function and the expected outcomes. Thus, we will rewrite the entire reward function with a strong focus on improving success metrics and providing the robot with clearer incentives to close the window.
+
+```python
+def compute_reward(tcp, obj, target, actions):
+    # Initialize the reward and reward component dictionary
+    reward = 0.0
+    reward_component_dict = {
+        "proximity_reward": 0.0,
+        "action_reward": 0.0,
+        "grasp_reward": 0.0,
+        "success_reward": 0.0
+    }
+    
+    # Calculate distances
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    distance_to_target = np.linalg.norm(obj - target)
+    
+    # Add reward for proximity to the window handle
+    # Encouraging the agent to approach the handle effectively
+    if distance_to_handle < 0.1:
+        reward_component_dict["proximity_reward"] = 5.0  # Increased reward for being close
+    else:
+        reward_component_dict["proximity_reward"] = -distance_to_handle  # Penalty for being far from the handle
+    
+    # Add action reward for controlling smoothness in actions
+    reward_component_dict["action_reward"] = -np.sum(np.square(actions)) * 0.05  # Smaller penalty to encourage exploration
+
+    # Reward for successful grasping (if it applies in this context)
+    if distance_to_handle < 0.05:  # Closer to consider it as successful grasp
+        reward_component_dict["grasp_reward"] = 2.0  # Reward for being in a good position to grasp
+    
+    # Reward for success in closing the window
+    if distance_to_target < 0.05:  # Close enough to consider it successful
+        reward_component_dict["success_reward"] = 15.0  # High reward to ensure motivation for achieving the task
+    
+    # Aggregate the total reward from components
+    reward += (reward_component_dict["proximity_reward"] +
+               reward_component_dict["action_reward"] +
+               reward_component_dict["grasp_reward"] +
+               reward_component_dict["success_reward"])
+    
+    # Normalization to ensure rewards remain bounded
+    temp = 1.0  # Temperature parameter for reward scaling
+    reward = np.exp(reward / temp) - 1  # Apply exponential to reward for bounded growth
+    
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+1. **Increased Proximity Reward**: The proximity reward has been increased significantly to encourage the robotic arm to get closer to the window handle. This aids in ensuring the agent focuses on the critical first step of task execution, which is to approach the object effectively.
+
+2. **Action Reward Adjustment**: The action penalty was adjusted to reduce the influence of action costs, promoting smoother and more exploratory motions. This way, the agent can experiment better, which can lead to significant discoveries regarding the most efficient movements.
+
+3. **Enhanced Success Reward**: The reward for successfully closing the window has been significantly increased to 15.0, thereby providing a substantial incentive for the agent to prioritize completing the task. This intrinsic motivation pushes the agent to focus on the overall objective rather than just intermediate rewards.
+
+With these focused adjustments, the robot should have better guidance towards the goal of closing the window, addressing the previous policy shortcomings effectively.
+============================4_['def compute_reward(tcp, obj, target, actions):\n    # Initialize the reward and reward component dictionary\n    reward = 0.0\n    reward_component_dict = {\n        "proximity_reward": 0.0,\n        "grasp_reward": 0.0,\n        "target_reached_reward": 0.0,\n        "action_penalty": 0.0\n    }\n    \n    # Calculate distances\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    distance_to_target = np.linalg.norm(obj - target)\n\n    # Adjust the proximity_reward to encourage getting closer to the window handle\n    if distance_to_handle < 0.1:\n        reward_component_dict["proximity_reward"] = 5.0  # Increased reward for being close to the handle\n    else:\n        reward_component_dict["proximity_reward"] = -distance_to_handle  # Penalty for being far\n\n    # Reward for successful grasp (when the handle is within reach)\n    if distance_to_handle < 0.05:\n        reward_component_dict["grasp_reward"] = 2.0  # Positive reward for a successful grasp\n    \n    # Reward component for success (when the target position is reached)\n    if distance_to_target < 0.05:  # Close enough to consider it successful\n        reward_component_dict["target_reached_reward"] = 10.0  # High reward for successfully closing the window\n\n    # Action penalty to discourage unnecessary movements\n    reward_component_dict["action_penalty"] = -np.sum(np.square(actions)) * 0.1  # Encourage smoother actions\n\n    # Aggregate total reward\n    reward += reward_component_dict["proximity_reward"]\n    reward += reward_component_dict["grasp_reward"]\n    reward += reward_component_dict["target_reached_reward"]\n    reward += reward_component_dict["action_penalty"]\n\n    # Normalize or scale the reward to maintain stability during learning\n    temp = 1.0  # Temperature parameter for reward scaling\n    reward = np.exp(reward / temp) - 1  # Exponential transformation for bounded reward growth\n    \n    return reward, reward_component_dict']
+```python
+def compute_reward(tcp, obj, target, actions):
+    # Initialize the reward and reward component dictionary
+    reward = 0.0
+    reward_component_dict = {
+        "proximity_reward": 0.0,
+        "grasp_reward": 0.0,
+        "target_reached_reward": 0.0,
+        "action_penalty": 0.0
+    }
+    
+    # Calculate distances
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    distance_to_target = np.linalg.norm(obj - target)
+
+    # Adjust the proximity_reward to encourage getting closer to the window handle
+    if distance_to_handle < 0.1:
+        reward_component_dict["proximity_reward"] = 5.0  # Increased reward for being close to the handle
+    else:
+        reward_component_dict["proximity_reward"] = -distance_to_handle  # Penalty for being far
+
+    # Reward for successful grasp (when the handle is within reach)
+    if distance_to_handle < 0.05:
+        reward_component_dict["grasp_reward"] = 2.0  # Positive reward for a successful grasp
+    
+    # Reward component for success (when the target position is reached)
+    if distance_to_target < 0.05:  # Close enough to consider it successful
+        reward_component_dict["target_reached_reward"] = 10.0  # High reward for successfully closing the window
+
+    # Action penalty to discourage unnecessary movements
+    reward_component_dict["action_penalty"] = -np.sum(np.square(actions)) * 0.1  # Encourage smoother actions
+
+    # Aggregate total reward
+    reward += reward_component_dict["proximity_reward"]
+    reward += reward_component_dict["grasp_reward"]
+    reward += reward_component_dict["target_reached_reward"]
+    reward += reward_component_dict["action_penalty"]
+
+    # Normalize or scale the reward to maintain stability during learning
+    temp = 1.0  # Temperature parameter for reward scaling
+    reward = np.exp(reward / temp) - 1  # Exponential transformation for bounded reward growth
+    
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+1. **Enhanced Proximity Reward**: The weight of the proximity reward has been increased to 5.0, focusing on encouraging the agent to move closer to the window handle. This gives a strong positive incentive to prioritize proximity, an essential step in successfully closing the window.
+
+2. **Increased Grasp Reward**: Introducing a dedicated grasp reward for the moments when the window handle is within reach, set to 2.0, motivates the agent to aim for successful grasps. This is crucial because low success rates indicate that establishing a secure grip is fundamental to achieving the task.
+
+3. **Disallowed Erratic Movements**: The action penalty function remains to penalize larger actions, promoting smoother control over the robotic arm. This adjustment should help in reducing unnecessary movements, allowing the agent to focus on more deliberate and efficient actions towards achieving the primary objectives.
+
+These changes collectively aim to improve the policy's effectiveness, increasing the likelihood of success by reinforcing critical actions while discouraging erratic behavior in the learning process.

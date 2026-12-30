@@ -1,0 +1,16 @@
+task,model,file,eval_idx,best_succ,mean_succ,step
+close,gpt-4.1-mini,base_close_41_s1.log,0,0.8,0.38,24450
+close,gpt-4.1-mini,base_close_41_s1.log,1,1.0,0.72,49950
+close,gpt-4.1-mini,base_close_41_s1.log,2,0.7,0.4,75300
+close,gpt-4o-mini,base_close_s1.log,0,0.0,0.0,24900
+close,gpt-4o-mini,base_close_s1.log,1,0.0,0.0,49950
+close,gpt-4o-mini,base_close_s1.log,2,0.0,0.0,75300
+open,gpt-4.1-mini,base_open_41_s2.log,0,0.0,0.0,24750
+open,gpt-4.1-mini,base_open_41_s2.log,1,0.0,0.0,50250
+open,gpt-4.1-mini,base_open_41_s2.log,2,0.0,0.0,75900
+open,gpt-4o-mini,base_open_s2.log,0,0.0,0.0,24450
+open,gpt-4o-mini,base_open_s2.log,1,0.2,0.12,49950
+open,gpt-4o-mini,base_open_s2.log,2,0.1,0.08,75300
+open,gpt-4o-mini,base_open_s1_fail_2.log,0,0.0,0.0,24750
+open,gpt-4o-mini,base_open_s1_fail_2.log,1,0.8,0.16,49950
+open,gpt-4o-mini,base_open_s1_fail_2.log,2,0.3,0.18,74850

@@ -1,0 +1,239 @@
+Current time steps 25350
+Best index 3  
+Rank order[3 4 0 2 1]
+============================0_['def compute_reward(tcp, obj, target, actions):\n    # Define parameters\n    success_reward_weight = 10.0  # High weight for successfully closing the window\n    proximity_reward_weight = 5.0   # Weight for being close to the window handle\n    action_penalty_weight = -1.0    # Penalty for excessive actions taken\n    temperature = 0.1                # Temperature for scaling the reward components\n\n    # Initialize reward components\n    reward = 0.0\n    reward_component_dict = {\n        "success": 0.0,\n        "proximity": 0.0,\n        "action_penalty": 0.0\n    }\n\n    # Calculate distance to the target position\n    distance_to_target = np.linalg.norm(tcp - target)\n    distance_to_window = np.linalg.norm(tcp - obj)\n\n    # Reward for reaching the target\n    if distance_to_window < 0.05:  # Close enough to close the window\n        reward_component_dict["success"] = 1.0\n        reward += success_reward_weight * reward_component_dict["success"]\n    \n    # Proximity reward\n    reward_component_dict["proximity"] = max(0.0, 1.0 - distance_to_window)\n    reward += proximity_reward_weight * reward_component_dict["proximity"]\n    \n    # Apply temperature transformation to the overall reward\n    reward = np.exp(reward * temperature)\n\n    # Action penalty for each action taken\n    num_actions = len(actions)\n    reward_component_dict["action_penalty"] = num_actions * action_penalty_weight\n    reward += reward_component_dict["action_penalty"]\n    \n    return reward, reward_component_dict']
+```python
+import numpy as np
+
+def compute_reward(tcp, obj, target, actions):
+    # Define parameters
+    success_reward_weight = 10.0  # High weight for successfully closing the window
+    proximity_reward_weight = 5.0   # Weight for being close to the window handle
+    action_penalty_weight = -1.0    # Penalty for excessive actions taken
+    temperature = 0.1                # Temperature for scaling the reward components
+
+    # Initialize reward components
+    reward = 0.0
+    reward_component_dict = {
+        "success": 0.0,
+        "proximity": 0.0,
+        "action_penalty": 0.0
+    }
+
+    # Calculate distance to the target position
+    distance_to_target = np.linalg.norm(tcp - target)
+    distance_to_window = np.linalg.norm(tcp - obj)
+
+    # Reward for reaching the target
+    if distance_to_window < 0.05:  # Close enough to close the window
+        reward_component_dict["success"] = 1.0
+        reward += success_reward_weight * reward_component_dict["success"]
+    
+    # Proximity reward
+    reward_component_dict["proximity"] = max(0.0, 1.0 - distance_to_window)
+    reward += proximity_reward_weight * reward_component_dict["proximity"]
+    
+    # Apply temperature transformation to the overall reward
+    reward = np.exp(reward * temperature)
+
+    # Action penalty for each action taken
+    num_actions = len(actions)
+    reward_component_dict["action_penalty"] = num_actions * action_penalty_weight
+    reward += reward_component_dict["action_penalty"]
+    
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements
+1. **Success Reward Weighting**: The weight for the success reward is set high (10.0) to strongly encourage the agent to prioritize successfully closing the window. This reinforces the ultimate goal of the task and aligns the agent's learning with achieving task completion.
+
+2. **Proximity Reward**: A proximity reward component has been added to provide encouragement when the arm gets closer to the window handle. The scaling for this component is adjusted, promoting smoother movements toward the target.
+
+3. **Action Penalty**: An action penalty is introduced to discourage excessive or unnecessary actions taken by the agent. This helps promote efficiency in learning and encourages the agent to find the optimal sequence of actions. 
+
+These improvements would enhance the agent's learning experience by clearly directing behavior towards the task's objectives while maintaining an efficient action policy.
+============================1_["def compute_reward(tcp, obj, target, actions):\n    # Reward components initialization\n    reward = 0.0\n    reward_component_dict = {}\n\n    # Define a proximity reward to encourage moving the tcp closer to the window handle\n    proximity_threshold = 0.05  # threshold distance for reward\n    distance_to_handle = np.linalg.norm(tcp - obj)  # Euclidean distance between tcp and the window handle\n\n    # Proximity reward component\n    if distance_to_handle < proximity_threshold:\n        proximity_reward = 1.0  # Maximum reward for being very close\n    else:\n        proximity_reward = max(0.0, 1.0 - (distance_to_handle / proximity_threshold))\n    \n    # Add the proximity reward component\n    reward += proximity_reward\n    reward_component_dict['proximity_reward'] = proximity_reward\n\n    # Define a task completion reward when the window handle reaches the target\n    task_completed = np.allclose(obj, target, atol=0.01)  # Check if the window handle is at the target position\n    if task_completed:\n        completion_reward = 2.0  # Reward for successfully closing/opening the window\n    else:\n        completion_reward = 0.0\n    \n    # Add the completion reward component\n    reward += completion_reward\n    reward_component_dict['completion_reward'] = completion_reward\n\n    # Encourage actions that move the tcp in the direction of the desired change in position\n    action_effort_reward = -np.sum(np.square(actions))  # Negative cost for movement effort\n    reward += action_effort_reward\n    reward_component_dict['action_effort_reward'] = action_effort_reward\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(tcp, obj, target, actions):
+    # Reward components initialization
+    reward = 0.0
+    reward_component_dict = {}
+
+    # Define a proximity reward to encourage moving the tcp closer to the window handle
+    proximity_threshold = 0.05  # threshold distance for reward
+    distance_to_handle = np.linalg.norm(tcp - obj)  # Euclidean distance between tcp and the window handle
+
+    # Proximity reward component
+    if distance_to_handle < proximity_threshold:
+        proximity_reward = 1.0  # Maximum reward for being very close
+    else:
+        proximity_reward = max(0.0, 1.0 - (distance_to_handle / proximity_threshold))
+    
+    # Add the proximity reward component
+    reward += proximity_reward
+    reward_component_dict['proximity_reward'] = proximity_reward
+
+    # Define a task completion reward when the window handle reaches the target
+    task_completed = np.allclose(obj, target, atol=0.01)  # Check if the window handle is at the target position
+    if task_completed:
+        completion_reward = 2.0  # Reward for successfully closing/opening the window
+    else:
+        completion_reward = 0.0
+    
+    # Add the completion reward component
+    reward += completion_reward
+    reward_component_dict['completion_reward'] = completion_reward
+
+    # Encourage actions that move the tcp in the direction of the desired change in position
+    action_effort_reward = -np.sum(np.square(actions))  # Negative cost for movement effort
+    reward += action_effort_reward
+    reward_component_dict['action_effort_reward'] = action_effort_reward
+
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+
+1. **Proximity Reward Component Addition**: Introducing a reward based on the proximity of the robotic arm (tcp) to the window handle (obj) encourages the agent to move closer to the target more directly, enhancing learning efficiency in reaching the goal.
+
+2. **Task Completion Reward**: Adding a specific reward for successfully reaching the target position incentivizes the agent to focus on the completion of the task (closing the window), thereby reinforcing the end goal more effectively.
+
+3. **Action Effort Penalty**: Implementing a negative reward for excessive actions incentivizes the agent to seek efficient actions while performing the task, reducing unnecessary movements that could distract from goal completion.
+
+These enhancements focus the agent's learning on both effective reaching strategies and energy-efficient movement, crucial for controlling a robotic arm effectively in this task.
+============================2_['def compute_reward(tcp, obj, target, actions):\n    # Initialize the reward components\n    reward = 0.0\n    reward_component_dict = {\n        "position_reward": 0.0,\n        "action_reward": 0.0,\n        "success_reward": 0.0\n    }\n    \n    # Calculate the distance from the robotic arm to the window handle\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    \n    # Reward for being close to the window handle. Encourage closer proximity.\n    reward_component_dict["position_reward"] = -distance_to_handle\n    if distance_to_handle < 0.05:  # threshold for being close\n        reward_component_dict["success_reward"] = 1.0  # success when close enough to the handle\n    \n    # Reward for the action taken\n    if actions == "close_window":\n        reward_component_dict["action_reward"] = 0.5  # reward for attempting to close the window\n    else:\n        reward_component_dict["action_reward"] = -0.1  # penalizes irrelevant actions\n    \n    # Total reward calculation\n    reward = (1.5 * reward_component_dict["position_reward"] + \n              1.0 * reward_component_dict["action_reward"] + \n              5.0 * reward_component_dict["success_reward"])\n    \n    # Normalize the overall reward\n    temperature = 0.1  # tuning parameter for normalization\n    reward = np.exp(reward / temperature)\n\n    return reward, reward_component_dict']
+```python
+def compute_reward(tcp, obj, target, actions):
+    # Initialize the reward components
+    reward = 0.0
+    reward_component_dict = {
+        "position_reward": 0.0,
+        "action_reward": 0.0,
+        "success_reward": 0.0
+    }
+    
+    # Calculate the distance from the robotic arm to the window handle
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    
+    # Reward for being close to the window handle. Encourage closer proximity.
+    reward_component_dict["position_reward"] = -distance_to_handle
+    if distance_to_handle < 0.05:  # threshold for being close
+        reward_component_dict["success_reward"] = 1.0  # success when close enough to the handle
+    
+    # Reward for the action taken
+    if actions == "close_window":
+        reward_component_dict["action_reward"] = 0.5  # reward for attempting to close the window
+    else:
+        reward_component_dict["action_reward"] = -0.1  # penalizes irrelevant actions
+    
+    # Total reward calculation
+    reward = (1.5 * reward_component_dict["position_reward"] + 
+              1.0 * reward_component_dict["action_reward"] + 
+              5.0 * reward_component_dict["success_reward"])
+    
+    # Normalize the overall reward
+    temperature = 0.1  # tuning parameter for normalization
+    reward = np.exp(reward / temperature)
+
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements
+1. **Added Action Reward**: Introduced an action reward component to promote relevant actions. This guides the agent towards beneficial actions, increasing the likelihood of achieving the task.
+   
+2. **Scaled Proximity Reward**: Enhanced the scaling of the position reward to emphasize reaching close to the window handle. This adjustment encourages the agent to prioritize getting near the target, which is critical for completing the task successfully.
+
+3. **Introduced Success Reward**: Added a success reward for being within a close distance of the window handle. This motivates the agent to reach the goal threshold, reinforcing positive behavior and providing a tangible goal for the agent to achieve.
+============================3_['def compute_reward(tcp, obj, target, actions):\n    # Calculate distance to the window handle and target position\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    distance_to_target = np.linalg.norm(obj - target)\n    \n    # Define reward components with weights\n    proximity_weight = 2.0  # Weight to encourage moving closer to the window handle\n    target_reaching_weight = 5.0  # Weight for reaching the target position\n    action_penalty_weight = -0.1  # Small penalty for taking actions to encourage fewer actions\n\n    # Proximity reward: Encourage the robotic arm to get close to the window handle\n    proximity_reward = np.exp(-distance_to_handle)  # Exponential decay for closeness\n    # Target reaching reward: Positive reward for reaching the target position\n    target_reaching_reward = 1.0 if distance_to_target < 0.1 else 0.0  # Reward for reaching the target position\n    \n    # Action penalty: A small penalty for each action taken\n    action_penalty = action_penalty_weight * len(actions)\n    \n    # Total reward calculation\n    reward = (proximity_weight * proximity_reward) + (target_reaching_weight * target_reaching_reward) + action_penalty\n    \n    # Prepare reward components dictionary for tracking\n    reward_component_dict = {\n        "proximity_reward": proximity_reward,\n        "target_reaching_reward": target_reaching_reward,\n        "action_penalty": action_penalty\n    }\n\n    return reward, reward_component_dict']
+```python
+import numpy as np
+
+def compute_reward(tcp, obj, target, actions):
+    # Calculate distance to the window handle and target position
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    distance_to_target = np.linalg.norm(obj - target)
+    
+    # Define reward components with weights
+    proximity_weight = 2.0  # Weight to encourage moving closer to the window handle
+    target_reaching_weight = 5.0  # Weight for reaching the target position
+    action_penalty_weight = -0.1  # Small penalty for taking actions to encourage fewer actions
+
+    # Proximity reward: Encourage the robotic arm to get close to the window handle
+    proximity_reward = np.exp(-distance_to_handle)  # Exponential decay for closeness
+    # Target reaching reward: Positive reward for reaching the target position
+    target_reaching_reward = 1.0 if distance_to_target < 0.1 else 0.0  # Reward for reaching the target position
+    
+    # Action penalty: A small penalty for each action taken
+    action_penalty = action_penalty_weight * len(actions)
+    
+    # Total reward calculation
+    reward = (proximity_weight * proximity_reward) + (target_reaching_weight * target_reaching_reward) + action_penalty
+    
+    # Prepare reward components dictionary for tracking
+    reward_component_dict = {
+        "proximity_reward": proximity_reward,
+        "target_reaching_reward": target_reaching_reward,
+        "action_penalty": action_penalty
+    }
+
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+
+1. **Inclusion of Proximity Reward**: This component encourages the agent to get closer to the window handle, which is a critical step in completing the task. Using an exponential function allows for a rapid increase in reward as the arm approaches the handle, effectively motivating the agent to focus on spatial awareness.
+
+2. **Target Reaching Reward Optimization**: By giving a reward only when the arm reaches within a small threshold of the target position, the function ensures the agent learns to complete actions that end with precision instead of merely flailing towards the target. This is critical for tasks that require precision.
+
+3. **Action Penalty Integration**: Introducing a light penalty on action counts helps discourage unnecessary movements, promoting efficient arm use. This keeps the learning focused on effective actions, making the process more resource-effective while minimizing erratic behavior. 
+
+These improvements collectively refine the learning objective of the agent by making the rewards more meaningful and encouraging optimal strategies for completing the task.
+============================4_['def compute_reward(tcp, obj, target, actions):        \n    # Constants for weight and temperature\n    grasp_reward_weight = 5.0\n    proximity_reward_weight = 10.0\n    success_reward_weight = 15.0\n    temperature = 0.5  # Temperature for normalization of reward components\n\n    # Initialize reward components\n    reward = 0.0\n    reward_component_dict = {\n        "grasp_reward": 0.0,\n        "proximity_reward": 0.0,\n        "success_reward": 0.0\n    }\n\n    # Calculate distance to the window handle\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    \n    # Reward for the proximity to the window handle\n    if distance_to_handle < 0.1:  # Close enough to consider for grasping\n        reward_component_dict["proximity_reward"] = np.exp(-distance_to_handle / temperature)\n        reward += proximity_reward_weight * reward_component_dict["proximity_reward"]\n\n    # Reward for successful grasp of the window handle\n    if np.allclose(tcp, obj, atol=0.05) and actions == \'grasp\':\n        reward_component_dict["grasp_reward"] = 1.0  # The agent successfully grasped the handle\n        reward += grasp_reward_weight * reward_component_dict["grasp_reward"]\n\n    # Reward for reaching the target position of the window\n    if np.allclose(obj, target, atol=0.1):\n        reward_component_dict["success_reward"] = 1.0  # Successfully closed the window\n        reward += success_reward_weight * reward_component_dict["success_reward"]\n\n    return reward, reward_component_dict']
+```python
+def compute_reward(tcp, obj, target, actions):        
+    # Constants for weight and temperature
+    grasp_reward_weight = 5.0
+    proximity_reward_weight = 10.0
+    success_reward_weight = 15.0
+    temperature = 0.5  # Temperature for normalization of reward components
+
+    # Initialize reward components
+    reward = 0.0
+    reward_component_dict = {
+        "grasp_reward": 0.0,
+        "proximity_reward": 0.0,
+        "success_reward": 0.0
+    }
+
+    # Calculate distance to the window handle
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    
+    # Reward for the proximity to the window handle
+    if distance_to_handle < 0.1:  # Close enough to consider for grasping
+        reward_component_dict["proximity_reward"] = np.exp(-distance_to_handle / temperature)
+        reward += proximity_reward_weight * reward_component_dict["proximity_reward"]
+
+    # Reward for successful grasp of the window handle
+    if np.allclose(tcp, obj, atol=0.05) and actions == 'grasp':
+        reward_component_dict["grasp_reward"] = 1.0  # The agent successfully grasped the handle
+        reward += grasp_reward_weight * reward_component_dict["grasp_reward"]
+
+    # Reward for reaching the target position of the window
+    if np.allclose(obj, target, atol=0.1):
+        reward_component_dict["success_reward"] = 1.0  # Successfully closed the window
+        reward += success_reward_weight * reward_component_dict["success_reward"]
+
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement:
+1. **Proximity Reward Component**: 
+   - Added a proximity reward component that encourages the agent to minimize the distance to the window handle. This helps the agent focus on positioning itself correctly before attempting to grasp, ultimately improving efficiency in learning the task.
+
+2. **Grasp Reward Scaling**: 
+   - The grasping reward is scaled to offer a significant payoff when the agent successfully grasps the handle. This reinforces the action of grasping when the agent is close to the handle, guiding better action choices during repeated training cycles.
+
+3. **Success Reward Component**:
+   - Introduced a success reward component for moving the window to the target position. By rewarding this final goal, the agent is more motivated to not only grasp the handle but also perform the correct action to complete the window closing task effectively.
+
+Overall, these improvements create a more structured learning environment for the agent, promoting sequential task accomplishment and enhancing the efficiency of learning strategies.

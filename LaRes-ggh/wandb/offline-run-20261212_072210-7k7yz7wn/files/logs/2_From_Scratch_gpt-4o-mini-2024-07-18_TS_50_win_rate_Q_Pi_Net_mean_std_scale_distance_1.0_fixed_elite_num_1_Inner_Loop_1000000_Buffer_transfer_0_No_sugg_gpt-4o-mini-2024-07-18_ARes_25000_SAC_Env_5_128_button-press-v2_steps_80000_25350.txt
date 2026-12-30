@@ -1,0 +1,227 @@
+Current time steps 25350
+Best index 1  
+Rank order[1 2 4 3 0]
+============================0_['def compute_reward(tcp, init_tcp, target_pos, current_pos, action):\n    # Initialize the reward and the component dictionary\n    reward = 0.0\n    reward_component_dict = {\n        "reaching_reward": 0.0,\n        "pressing_reward": 0.0,\n        "distance_from_target": 0.0\n    }\n    \n    # (1) Reward Components\n    # Adding reaching reward to encourage the agent to move towards the target button position\n    distance_to_target = np.linalg.norm(np.array(tcp) - np.array(target_pos))\n    reward_component_dict[\'reaching_reward\'] = -distance_to_target\n\n    # Adding pressing reward when the robotic arm\'s TCP is close to the button\n    if distance_to_target < 0.1:  # If TCP is very close to the target\n        reward_component_dict[\'pressing_reward\'] = 1.0  # Successful press indication\n\n    # Calculating a simple distance from target for the component\n    reward_component_dict[\'distance_from_target\'] = -distance_to_target\n\n    # (2) Reward Weights\n    # Changing the reach reward weight from 1.0 to 5.0 to emphasize the importance\n    weight_reaching = 5.0\n    weight_pushing = 1.0\n    weight_distance = 0.1\n\n    # (3) Reward Calculation\n    # Combine rewards using weights\n    reward += weight_reaching * reward_component_dict[\'reaching_reward\']\n    reward += weight_pushing * reward_component_dict[\'pressing_reward\']\n    reward += weight_distance * reward_component_dict[\'distance_from_target\']\n\n    # Normalize the overall reward if necessary, using an exponential transformation\n    temperature = 0.1  # Temperature parameter for normalizing the rewards\n    reward = np.exp(reward * temperature) - 1  # Normalize with exp for better scaling\n\n    return reward, reward_component_dict']
+```python
+import numpy as np
+
+def compute_reward(tcp, init_tcp, target_pos, current_pos, action):
+    # Initialize the reward and the component dictionary
+    reward = 0.0
+    reward_component_dict = {
+        "reaching_reward": 0.0,
+        "pressing_reward": 0.0,
+        "distance_from_target": 0.0
+    }
+    
+    # (1) Reward Components
+    # Adding reaching reward to encourage the agent to move towards the target button position
+    distance_to_target = np.linalg.norm(np.array(tcp) - np.array(target_pos))
+    reward_component_dict['reaching_reward'] = -distance_to_target
+
+    # Adding pressing reward when the robotic arm's TCP is close to the button
+    if distance_to_target < 0.1:  # If TCP is very close to the target
+        reward_component_dict['pressing_reward'] = 1.0  # Successful press indication
+
+    # Calculating a simple distance from target for the component
+    reward_component_dict['distance_from_target'] = -distance_to_target
+
+    # (2) Reward Weights
+    # Changing the reach reward weight from 1.0 to 5.0 to emphasize the importance
+    weight_reaching = 5.0
+    weight_pushing = 1.0
+    weight_distance = 0.1
+
+    # (3) Reward Calculation
+    # Combine rewards using weights
+    reward += weight_reaching * reward_component_dict['reaching_reward']
+    reward += weight_pushing * reward_component_dict['pressing_reward']
+    reward += weight_distance * reward_component_dict['distance_from_target']
+
+    # Normalize the overall reward if necessary, using an exponential transformation
+    temperature = 0.1  # Temperature parameter for normalizing the rewards
+    reward = np.exp(reward * temperature) - 1  # Normalize with exp for better scaling
+
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+1. **Addition of Reward Components**: A reaching reward was added to encourage the agent to move towards the target button position, which is essential for effective learning since it promotes direct action towards the goal.
+
+2. **Adjustment of Reward Weights**: The weight for the reaching reward was increased significantly from 1.0 to 5.0. This emphasizes the importance of reaching the button instead of just focusing on pressing it, promoting faster learning in the relevant direction.
+
+3. **Reward Normalization**: Implementing an exponential transformation to normalize the reward fosters better exploration and convergence as it scales high-value rewards more effectively. This technique mitigates the risk of reward saturation, enhancing learning dynamics.
+============================1_["def compute_reward(tcp, init_tcp, target_pos, current_pos, action):\n    reward = 0.0\n    reward_component_dict = {}\n\n    # Calculate distance to target position and button position\n    distance_to_target = np.linalg.norm(tcp - target_pos)\n    distance_to_button = np.linalg.norm(current_pos - target_pos)\n\n    # Proximity reward for getting close to the button\n    proximity_reward = -distance_to_target  # Encouraging closer approach\n    reward_component_dict['proximity_reward'] = proximity_reward\n\n    # Successful press reward if within a threshold distance\n    if distance_to_button < 0.05:  # Threshold for pressing the button\n        success_reward = 5.0  # High reward for successful action\n    else:\n        success_reward = 0.0\n    reward_component_dict['success_reward'] = success_reward\n\n    # Action penalty for the robotic arm's movements\n    action_penalty = -np.linalg.norm(action) * 0.1  # Penalizing excessive movements\n    reward_component_dict['action_penalty'] = action_penalty\n\n    # Combining rewards\n    reward += proximity_reward + success_reward + action_penalty\n\n    # Normalize reward\n    temperature = 1.0  # Temperature parameter for reward normalization\n    reward = np.exp(reward / temperature)\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(tcp, init_tcp, target_pos, current_pos, action):
+    reward = 0.0
+    reward_component_dict = {}
+
+    # Calculate distance to target position and button position
+    distance_to_target = np.linalg.norm(tcp - target_pos)
+    distance_to_button = np.linalg.norm(current_pos - target_pos)
+
+    # Proximity reward for getting close to the button
+    proximity_reward = -distance_to_target  # Encouraging closer approach
+    reward_component_dict['proximity_reward'] = proximity_reward
+
+    # Successful press reward if within a threshold distance
+    if distance_to_button < 0.05:  # Threshold for pressing the button
+        success_reward = 5.0  # High reward for successful action
+    else:
+        success_reward = 0.0
+    reward_component_dict['success_reward'] = success_reward
+
+    # Action penalty for the robotic arm's movements
+    action_penalty = -np.linalg.norm(action) * 0.1  # Penalizing excessive movements
+    reward_component_dict['action_penalty'] = action_penalty
+
+    # Combining rewards
+    reward += proximity_reward + success_reward + action_penalty
+
+    # Normalize reward
+    temperature = 1.0  # Temperature parameter for reward normalization
+    reward = np.exp(reward / temperature)
+
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+
+1. **Proximity Reward**: The proximity reward is designed to give a negative distance score, encouraging the robotic arm to move closer to the button. This helps create a strong, continuous incentive to reduce the distance, guiding the arm toward the target effectively.
+
+2. **Success Reward Conditioning**: Existing conditions for success were maintained with a slight adjustment on the success reward weight (increased to 5.0). This change reinforces the importance of properly pressing the button compared to simply moving toward it.
+
+3. **Action Penalty**: Incorporating an action penalty discourages unnecessary movements of the robotic arm, which can help streamline the arm's path to the button. By preventing over-activation or redundant actions, the robot can more efficiently learn the task. 
+
+These improvements help create a more effective learning environment, focusing on proximity to the target, rewarding successful actions more heavily, and minimizing irrelevant movements, thus enabling our agent to learn the task more efficiently.
+============================2_["def compute_reward(tcp, init_tcp, target_pos, current_pos, action):\n    # Reward component for reaching the target position\n    distance_to_target = np.linalg.norm(tcp - target_pos)\n    reaching_reward = -distance_to_target  # Lower distance yields higher reward\n    \n    # Reward component for pressing the button\n    button_reached = np.linalg.norm(current_pos - target_pos) < 0.05  # 5 cm threshold\n    pressing_reward = 1.0 if button_reached else 0.0  # Reward for pressing the button\n    \n    # Reward component for moving towards the target\n    movement_towards_target = -np.linalg.norm(tcp - init_tcp) + np.linalg.norm(tcp - current_pos)\n    movement_reward = max(0, movement_towards_target)  # Encourage moving towards the button\n\n    # Combine rewards with appropriate weights\n    reward = (5.0 * reaching_reward + \n              10.0 * pressing_reward + \n              1.0 * movement_reward)\n    \n    # Reward component dictionary\n    reward_component_dict = {\n        'reaching_reward': reaching_reward,\n        'pressing_reward': pressing_reward,\n        'movement_reward': movement_reward,\n    }\n\n    return reward, reward_component_dict"]
+```python
+import numpy as np
+
+def compute_reward(tcp, init_tcp, target_pos, current_pos, action):
+    # Reward component for reaching the target position
+    distance_to_target = np.linalg.norm(tcp - target_pos)
+    reaching_reward = -distance_to_target  # Lower distance yields higher reward
+    
+    # Reward component for pressing the button
+    button_reached = np.linalg.norm(current_pos - target_pos) < 0.05  # 5 cm threshold
+    pressing_reward = 1.0 if button_reached else 0.0  # Reward for pressing the button
+    
+    # Reward component for moving towards the target
+    movement_towards_target = -np.linalg.norm(tcp - init_tcp) + np.linalg.norm(tcp - current_pos)
+    movement_reward = max(0, movement_towards_target)  # Encourage moving towards the button
+
+    # Combine rewards with appropriate weights
+    reward = (5.0 * reaching_reward + 
+              10.0 * pressing_reward + 
+              1.0 * movement_reward)
+    
+    # Reward component dictionary
+    reward_component_dict = {
+        'reaching_reward': reaching_reward,
+        'pressing_reward': pressing_reward,
+        'movement_reward': movement_reward,
+    }
+
+    return reward, reward_component_dict
+```
+
+### Summary of Three Areas of Improvement:
+
+1. **Incorporating Movement Reward**: Adding a reward component that encourages the robotic arm to move towards the button enhances the agent’s ability to learn the optimal path. This helps in gradually refining how the arm approaches the task.
+
+2. **Adjusting Weights for Pressing Reward**: The pressing reward is given a weight of 10.0 to emphasize the importance of successfully pressing the button, encouraging the agent to prioritize this condition over others, ensuring that the final success focuses on the ultimate goal of pressing the button.
+
+3. **Modifying Reward Calculation for Reaching**: By using negative distance for reaching the target, this reward immediately shows the agent how far it is from the goal. This can accelerate learning as the agent understands that closer proximity yields higher rewards, reinforcing positive behaviors in action selection.
+============================3_['def compute_reward(tcp, init_tcp, target_pos, current_pos, action):\n    # Initialize reward components and their weights\n    reward_component_dict = {\n        "reaching_reward": 0.0,\n        "grasping_reward": 0.0,\n        "button_press_reward": 0.0,\n    }\n    \n    # Reward for reaching the button (Encourage moving towards the target position)\n    distance_to_target = np.linalg.norm(tcp - target_pos)\n    if distance_to_target < 0.1:  # If within 10 cm to the target\n        reward_component_dict["reaching_reward"] = 10.0  # High value for achieving close proximity\n    else:\n        reward_component_dict["reaching_reward"] = -0.1  # Small penalty for moving away\n\n    # Reward for grasping the button (Encourage successful interaction)\n    if np.allclose(tcp, current_pos, atol=0.05):  # If the tcp is close to the button\n        reward_component_dict["grasping_reward"] = 5.0  # Positive reward for potential grasping\n\n    # Reward for successfully pressing the button\n    if np.allclose(tcp, target_pos, atol=0.05):  # If the tcp is at the button\'s position\n        reward_component_dict["button_press_reward"] = 20.0  # Strong reward for completing the task\n\n    # Total reward calculation\n    total_reward = (\n        reward_component_dict["reaching_reward"] +\n        reward_component_dict["grasping_reward"] +\n        reward_component_dict["button_press_reward"]\n    )\n\n    # Normalize the total reward to prevent large values\n    temperature = 1.0  # Fixed temperature for normalization\n    total_reward = np.exp(total_reward / temperature) - 1  # Normalize to a positive range\n\n    reward = total_reward\n\n    return reward, reward_component_dict']
+```python
+def compute_reward(tcp, init_tcp, target_pos, current_pos, action):
+    # Initialize reward components and their weights
+    reward_component_dict = {
+        "reaching_reward": 0.0,
+        "grasping_reward": 0.0,
+        "button_press_reward": 0.0,
+    }
+    
+    # Reward for reaching the button (Encourage moving towards the target position)
+    distance_to_target = np.linalg.norm(tcp - target_pos)
+    if distance_to_target < 0.1:  # If within 10 cm to the target
+        reward_component_dict["reaching_reward"] = 10.0  # High value for achieving close proximity
+    else:
+        reward_component_dict["reaching_reward"] = -0.1  # Small penalty for moving away
+
+    # Reward for grasping the button (Encourage successful interaction)
+    if np.allclose(tcp, current_pos, atol=0.05):  # If the tcp is close to the button
+        reward_component_dict["grasping_reward"] = 5.0  # Positive reward for potential grasping
+
+    # Reward for successfully pressing the button
+    if np.allclose(tcp, target_pos, atol=0.05):  # If the tcp is at the button's position
+        reward_component_dict["button_press_reward"] = 20.0  # Strong reward for completing the task
+
+    # Total reward calculation
+    total_reward = (
+        reward_component_dict["reaching_reward"] +
+        reward_component_dict["grasping_reward"] +
+        reward_component_dict["button_press_reward"]
+    )
+
+    # Normalize the total reward to prevent large values
+    temperature = 1.0  # Fixed temperature for normalization
+    total_reward = np.exp(total_reward / temperature) - 1  # Normalize to a positive range
+
+    reward = total_reward
+
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+1. **Reaching Reward Enhancement**: A higher reward for being close to the button encourages the agent to prioritize getting into proximity effectively. This helps in guiding the agent to navigate towards the task more efficiently.
+
+2. **Grasping Interaction Reward**: By introducing a grasping reward when close to the button, we provide immediate feedback to the agent when it appears to be engaging with the button, promoting successful interactions.
+
+3. **Success Reward for Button Pressing**: Adding a strong reward for the successful pressing of the button clearly defines the terminal goal, incentivizing the agent to achieve this specific outcome and reinforcing the learning process toward successful task completion.
+============================4_["def compute_reward(tcp, init_tcp, target_pos, current_pos, action):\n    # Define weights for the reward components\n    proximity_weight = 10.0    # Encourage getting closer to the target\n    action_weight = 1.0         # Encourage valid actions\n    success_weight = 50.0       # High reward for successfully pressing the button\n    \n    # Reward components initialization\n    reward = 0.0\n    reward_component_dict = {}\n\n    # Calculate distance to target position (button)\n    distance_to_target = np.linalg.norm(tcp - target_pos)\n    \n    # Proximity reward: negatively scaled based on distance to target\n    proximity_reward = -distance_to_target\n    reward += proximity_weight * (-np.exp(-proximity_reward))  # Normalize reward with exp\n    reward_component_dict['proximity_reward'] = proximity_weight * (-np.exp(-proximity_reward))\n\n    # Action reward: give a small negative reward for every action to encourage efficient movement\n    action_reward = -0.01  # small penalty for each action taken\n    reward += action_weight * action_reward\n    reward_component_dict['action_reward'] = action_weight * action_reward\n\n    # Success reward: huge reward if the current position matches the target position\n    if np.allclose(current_pos, target_pos, atol=0.01):  # Using a tolerance for success\n        success_reward = 1.0  # Achievement of the pressing action\n        reward += success_weight * success_reward\n        reward_component_dict['success_reward'] = success_weight * success_reward    \n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(tcp, init_tcp, target_pos, current_pos, action):
+    # Define weights for the reward components
+    proximity_weight = 10.0    # Encourage getting closer to the target
+    action_weight = 1.0         # Encourage valid actions
+    success_weight = 50.0       # High reward for successfully pressing the button
+    
+    # Reward components initialization
+    reward = 0.0
+    reward_component_dict = {}
+
+    # Calculate distance to target position (button)
+    distance_to_target = np.linalg.norm(tcp - target_pos)
+    
+    # Proximity reward: negatively scaled based on distance to target
+    proximity_reward = -distance_to_target
+    reward += proximity_weight * (-np.exp(-proximity_reward))  # Normalize reward with exp
+    reward_component_dict['proximity_reward'] = proximity_weight * (-np.exp(-proximity_reward))
+
+    # Action reward: give a small negative reward for every action to encourage efficient movement
+    action_reward = -0.01  # small penalty for each action taken
+    reward += action_weight * action_reward
+    reward_component_dict['action_reward'] = action_weight * action_reward
+
+    # Success reward: huge reward if the current position matches the target position
+    if np.allclose(current_pos, target_pos, atol=0.01):  # Using a tolerance for success
+        success_reward = 1.0  # Achievement of the pressing action
+        reward += success_weight * success_reward
+        reward_component_dict['success_reward'] = success_weight * success_reward    
+
+    return reward, reward_component_dict
+```
+
+### Areas of Improvement
+
+1. **Proximity Reward**: 
+   - Increased the weight to 10.0 to substantially motivate the agent to move closer to the target button. This encourages fine-tuning of the arm's position.
+
+2. **Action Reward**: 
+   - Introduced a small penalty for every action taken to discourage inefficient movements or unnecessary actions. This leads to a more optimal path being learned to reach the target.
+
+3. **Success Reward**: 
+   - Maintained a high reward for successfully pressing the button while ensuring that the success condition checks for proximity tolerance with `np.allclose`. This solidifies the learning goal of achieving the final task while allowing some flexibility in execution.

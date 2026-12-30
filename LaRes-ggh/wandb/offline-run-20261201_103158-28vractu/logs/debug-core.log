@@ -1,0 +1,7 @@
+{"time":"2026-12-01T10:31:58.61856906Z","level":"INFO","msg":"main: starting server","port-filename":"/tmp/tmpe4bknwpp/port-146642.txt","pid":146642,"log-level":0,"disable-analytics":false,"shutdown-on-parent-exit":false,"enable-dcgm-profiling":false}
+{"time":"2026-12-01T10:31:58.619321065Z","level":"INFO","msg":"server: will exit if parent process dies","ppid":146642}
+{"time":"2026-12-01T10:31:58.619301282Z","level":"INFO","msg":"server: accepting connections","addr":{"Name":"/tmp/wandb-146642-146903-3923806610/socket","Net":"unix"}}
+{"time":"2026-12-01T10:31:58.796626708Z","level":"INFO","msg":"connection: ManageConnectionData: new connection created","id":"1(@)"}
+{"time":"2026-12-01T10:31:58.836170364Z","level":"INFO","msg":"handleInformInit: received","streamId":"28vractu","id":"1(@)"}
+{"time":"2026-12-01T10:31:59.045701478Z","level":"INFO","msg":"handleInformInit: stream started","streamId":"28vractu","id":"1(@)"}
+{"time":"2026-12-01T10:53:15.216804211Z","level":"INFO","msg":"server: parent process exited, terminating service process"}

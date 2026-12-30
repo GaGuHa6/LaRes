@@ -1,0 +1,6 @@
+{"time":"2026-12-01T13:23:08.719348443Z","level":"INFO","msg":"main: starting server","port-filename":"/tmp/tmplh4bpgzf/port-167465.txt","pid":167465,"log-level":0,"disable-analytics":false,"shutdown-on-parent-exit":false,"enable-dcgm-profiling":false}
+{"time":"2026-12-01T13:23:08.720164666Z","level":"INFO","msg":"server: will exit if parent process dies","ppid":167465}
+{"time":"2026-12-01T13:23:08.720143174Z","level":"INFO","msg":"server: accepting connections","addr":{"Name":"/tmp/wandb-167465-167597-1006917482/socket","Net":"unix"}}
+{"time":"2026-12-01T13:23:08.890978422Z","level":"INFO","msg":"connection: ManageConnectionData: new connection created","id":"1(@)"}
+{"time":"2026-12-01T13:23:08.923768859Z","level":"INFO","msg":"handleInformInit: received","streamId":"93v88kd9","id":"1(@)"}
+{"time":"2026-12-01T13:23:09.125132615Z","level":"INFO","msg":"handleInformInit: stream started","streamId":"93v88kd9","id":"1(@)"}

@@ -1,0 +1,231 @@
+Current time steps 50550
+Best index 4  
+Rank order[4 1 0 2 3]
+============================0_["def compute_reward(actions, tcp, target, obj, obj_init_pos, hand_init_pos):\n    reward = 0.0\n    reward_component_dict = {}\n\n    # Define temperature for reward transformation\n    temperature_position = 1.0\n    temperature_success = 1.0\n\n    # Reward component for proximity to the door handle\n    distance_to_handle = np.linalg.norm(tcp - hand_init_pos)\n    proximity_reward = np.exp(-distance_to_handle / temperature_position)  # encouraging closer proximity\n    reward_component_dict['proximity_reward'] = proximity_reward\n    reward += proximity_reward * 15.0  # increase weight for proximity reward to prioritize handle alignment\n\n    # Reward component for closing the door\n    distance_to_target = np.linalg.norm(obj - target)\n    closing_reward = np.exp(-distance_to_target / temperature_position)  # encouraging closing action\n    reward_component_dict['closing_reward'] = closing_reward\n    reward += closing_reward * 10.0  # increase weight to emphasize endpoint achievement\n\n    # Success reward for fully closed door\n    if np.allclose(obj, target, atol=0.05):  # condition for a closed door\n        success_reward = 1.0\n    else:\n        success_reward = 0.0\n    reward_component_dict['success_reward'] = success_reward\n    reward += success_reward * 25.0  # increase weight to strongly associate success with high reward\n\n    # Normalize total reward to prevent excessively large values\n    normalized_reward = reward / 50.0  # scaling down\n\n    return normalized_reward, reward_component_dict"]
+```python
+def compute_reward(actions, tcp, target, obj, obj_init_pos, hand_init_pos):
+    reward = 0.0
+    reward_component_dict = {}
+
+    # Define temperature for reward transformation
+    temperature_position = 1.0
+    temperature_success = 1.0
+
+    # Reward component for proximity to the door handle
+    distance_to_handle = np.linalg.norm(tcp - hand_init_pos)
+    proximity_reward = np.exp(-distance_to_handle / temperature_position)  # encouraging closer proximity
+    reward_component_dict['proximity_reward'] = proximity_reward
+    reward += proximity_reward * 15.0  # increase weight for proximity reward to prioritize handle alignment
+
+    # Reward component for closing the door
+    distance_to_target = np.linalg.norm(obj - target)
+    closing_reward = np.exp(-distance_to_target / temperature_position)  # encouraging closing action
+    reward_component_dict['closing_reward'] = closing_reward
+    reward += closing_reward * 10.0  # increase weight to emphasize endpoint achievement
+
+    # Success reward for fully closed door
+    if np.allclose(obj, target, atol=0.05):  # condition for a closed door
+        success_reward = 1.0
+    else:
+        success_reward = 0.0
+    reward_component_dict['success_reward'] = success_reward
+    reward += success_reward * 25.0  # increase weight to strongly associate success with high reward
+
+    # Normalize total reward to prevent excessively large values
+    normalized_reward = reward / 50.0  # scaling down
+
+    return normalized_reward, reward_component_dict
+```
+
+### Summary of Improvements:
+
+1. **Increased Reward Weights**: 
+   - The weights for the proximity and closing rewards have been increased to 15.0 and 10.0, respectively. This emphasizes the importance of accurately positioning the robotic arm and the need to close the door, thus providing stronger incentives for the agent to focus on these critical aspects of the task.
+
+2. **Enhanced Success Reward**: 
+   - The weight of the success reward has been increased to 25.0. This significantly underscores the value of completing the task successfully, encouraging the agent to prioritize achieving the goal of closing the door without wasting time on less relevant actions.
+
+3. **Normalized Total Reward**: 
+   - By normalizing the total reward to a lower range, we prevent excessively large values that can lead to learning instabilities. This scaling method supports consistent training dynamics and helps stabilize learning by ensuring that the agent's updates are neither too aggressive nor too timid.
+
+These enhancements aim to address the issues of low success rates by directing the agent’s focus on critical actions and ensuring a balanced learning trajectory. The training is likely to become more effective with these adjustments.
+============================1_["def compute_reward(actions, tcp, target, obj, obj_init_pos, hand_init_pos):\n    reward = 0.0\n    reward_component_dict = {}\n\n    # Define temperature for reward transformation\n    temperature_position = 1.0\n    temperature_success = 1.0\n\n    # Reward component for proximity to the door handle\n    distance_to_handle = np.linalg.norm(tcp - hand_init_pos)\n    proximity_reward = np.exp(-distance_to_handle / temperature_position)  # encouraging closer proximity\n    reward_component_dict['proximity_reward'] = proximity_reward\n    reward += proximity_reward * 10.0  # increased weight for proximity reward to prioritize handle alignment\n\n    # Reward component for closing the door\n    distance_to_target = np.linalg.norm(obj - target)\n    closing_reward = np.exp(-distance_to_target / temperature_position)  # encouraging closing action\n    reward_component_dict['closing_reward'] = closing_reward\n    reward += closing_reward * 5.0  # moderate weight to emphasize endpoint achievement\n\n    # Success reward for fully closed door\n    if np.allclose(obj, target, atol=0.05):  # condition for a closed door\n        success_reward = 1.0\n    else:\n        success_reward = 0.0\n    reward_component_dict['success_reward'] = success_reward\n    reward += success_reward * 20.0  # significant weight to associate success with high reward\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(actions, tcp, target, obj, obj_init_pos, hand_init_pos):
+    reward = 0.0
+    reward_component_dict = {}
+
+    # Define temperature for reward transformation
+    temperature_position = 1.0
+    temperature_success = 1.0
+
+    # Reward component for proximity to the door handle
+    distance_to_handle = np.linalg.norm(tcp - hand_init_pos)
+    proximity_reward = np.exp(-distance_to_handle / temperature_position)  # encouraging closer proximity
+    reward_component_dict['proximity_reward'] = proximity_reward
+    reward += proximity_reward * 10.0  # increased weight for proximity reward to prioritize handle alignment
+
+    # Reward component for closing the door
+    distance_to_target = np.linalg.norm(obj - target)
+    closing_reward = np.exp(-distance_to_target / temperature_position)  # encouraging closing action
+    reward_component_dict['closing_reward'] = closing_reward
+    reward += closing_reward * 5.0  # moderate weight to emphasize endpoint achievement
+
+    # Success reward for fully closed door
+    if np.allclose(obj, target, atol=0.05):  # condition for a closed door
+        success_reward = 1.0
+    else:
+        success_reward = 0.0
+    reward_component_dict['success_reward'] = success_reward
+    reward += success_reward * 20.0  # significant weight to associate success with high reward
+
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+
+1. **Proximity Reward Weight**: Increased the weight of the proximity reward to 10.0 to better encourage the agent to align with the door handle, which is crucial for successfully manipulating the door.
+
+2. **Closing Reward Component**: Added a separate closing reward, which takes into account the distance to the target (closed position). This helps the agent focus on the task goal while using a moderate weight to balance the learning urgency.
+
+3. **Success Reward**: Strengthened the success reward by giving it a high weight of 20.0. This helps reinforce the importance of achieving the final task of closing the door, thus encouraging the agent to prioritize reaching the target position effectively. 
+
+These adjustments improve the learning process by providing clearer incentives for the agent's actions as it navigates the task of closing the door.
+============================2_["def compute_reward(actions, tcp, target, obj, obj_init_pos, hand_init_pos):\n    reward = 0.0\n    reward_component_dict = {}\n\n    # Define temperature for reward transformation\n    temperature_position = 1.0\n    temperature_success = 1.0\n\n    # Reward component for proximity to the door handle\n    distance_to_handle = np.linalg.norm(tcp - hand_init_pos)\n    proximity_reward = np.exp(-distance_to_handle / temperature_position)  # encouraging closer proximity\n    reward_component_dict['proximity_reward'] = proximity_reward\n    reward += proximity_reward * 12.0  # increased weight to further prioritize handle alignment\n\n    # Reward component for closing the door\n    distance_to_target = np.linalg.norm(obj - target)\n    closing_reward = np.exp(-distance_to_target / temperature_position)  # encouraging closing action\n    reward_component_dict['closing_reward'] = closing_reward\n    reward += closing_reward * 8.0  # increased weight to strongly emphasize endpoint achievement\n\n    # Success reward for fully closed door\n    if np.allclose(obj, target, atol=0.05):  # condition for a closed door\n        success_reward = 1.0\n    else:\n        success_reward = 0.0\n    reward_component_dict['success_reward'] = success_reward\n    reward += success_reward * 30.0  # significant weight to strongly reinforce success\n\n    # Normalize reward to prevent excessively large values\n    normalized_reward = reward / 50.0  # scaling down reward to maintain stability during learning\n\n    return normalized_reward, reward_component_dict"]
+```python
+def compute_reward(actions, tcp, target, obj, obj_init_pos, hand_init_pos):
+    reward = 0.0
+    reward_component_dict = {}
+
+    # Define temperature for reward transformation
+    temperature_position = 1.0
+    temperature_success = 1.0
+
+    # Reward component for proximity to the door handle
+    distance_to_handle = np.linalg.norm(tcp - hand_init_pos)
+    proximity_reward = np.exp(-distance_to_handle / temperature_position)  # encouraging closer proximity
+    reward_component_dict['proximity_reward'] = proximity_reward
+    reward += proximity_reward * 12.0  # increased weight to further prioritize handle alignment
+
+    # Reward component for closing the door
+    distance_to_target = np.linalg.norm(obj - target)
+    closing_reward = np.exp(-distance_to_target / temperature_position)  # encouraging closing action
+    reward_component_dict['closing_reward'] = closing_reward
+    reward += closing_reward * 8.0  # increased weight to strongly emphasize endpoint achievement
+
+    # Success reward for fully closed door
+    if np.allclose(obj, target, atol=0.05):  # condition for a closed door
+        success_reward = 1.0
+    else:
+        success_reward = 0.0
+    reward_component_dict['success_reward'] = success_reward
+    reward += success_reward * 30.0  # significant weight to strongly reinforce success
+
+    # Normalize reward to prevent excessively large values
+    normalized_reward = reward / 50.0  # scaling down reward to maintain stability during learning
+
+    return normalized_reward, reward_component_dict
+```
+
+### Summary of Improvements:
+
+1. **Proximity Reward Weight**: Increased the weight of the proximity reward to 12.0 to ensure the agent prioritizes aligning with the door handle. Given the observed low win rate, a stronger incentive to maintain proximity is necessary for enhancing the agent's ability to grasp the handle accurately.
+
+2. **Closing Reward Component Weight**: The weight for the closing reward was increased to 8.0 to further emphasize the agent's goal of closing the door. This will help the agent understand that moving towards the target position is critical for task completion.
+
+3. **Success Reward Weight and Normalization**: The success reward weight increased to 30.0 to substantially reinforce the importance of completing the task, aiming to push the win rate higher. Additionally, the overall reward is normalized by dividing by 50.0 to prevent excessively large reward values that can lead to instability during training.
+
+These adjustments provide clearer distinctions in the rewards, fostering more deliberate learning paths for the agent as it works towards effectively controlling the robotic arm to close the door.
+============================3_["def compute_reward(actions, tcp, target, obj, obj_init_pos, hand_init_pos):\n    reward = 0.0\n    reward_component_dict = {}\n\n    # Define temperature for reward transformation\n    temperature_position = 1.0\n    temperature_success = 1.0\n\n    # Reward component for proximity to the door handle with adjusted weight\n    distance_to_handle = np.linalg.norm(tcp - hand_init_pos)\n    proximity_reward = np.exp(-distance_to_handle / temperature_position)  # encouraging closer proximity\n    reward_component_dict['proximity_reward'] = proximity_reward\n    reward += proximity_reward * 15.0  # increased weight to further emphasize handle alignment\n\n    # Reward component for closing the door with modified calculation\n    distance_to_target = np.linalg.norm(obj - target)\n    closing_reward = np.exp(-distance_to_target / temperature_position)  # encouraging closing action\n    reward_component_dict['closing_reward'] = closing_reward\n    reward += closing_reward * 3.0  # reduced weight to balance the influence of this reward\n\n    # Adjusted success reward based on current performance\n    if np.allclose(obj, target, atol=0.05):  # condition for fully closed door\n        success_reward = 2.0  # increased value to reflect importance of success\n    else:\n        success_reward = 0.0\n    reward_component_dict['success_reward'] = success_reward\n    reward += success_reward * 10.0  # significant weight to highlight successful achievement of the task\n\n    # Normalize the total reward to avoid excessive scale issues\n    reward = np.clip(reward, 0, 100)  # Normalize within a range to manage excessive values\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(actions, tcp, target, obj, obj_init_pos, hand_init_pos):
+    reward = 0.0
+    reward_component_dict = {}
+
+    # Define temperature for reward transformation
+    temperature_position = 1.0
+    temperature_success = 1.0
+
+    # Reward component for proximity to the door handle with adjusted weight
+    distance_to_handle = np.linalg.norm(tcp - hand_init_pos)
+    proximity_reward = np.exp(-distance_to_handle / temperature_position)  # encouraging closer proximity
+    reward_component_dict['proximity_reward'] = proximity_reward
+    reward += proximity_reward * 15.0  # increased weight to further emphasize handle alignment
+
+    # Reward component for closing the door with modified calculation
+    distance_to_target = np.linalg.norm(obj - target)
+    closing_reward = np.exp(-distance_to_target / temperature_position)  # encouraging closing action
+    reward_component_dict['closing_reward'] = closing_reward
+    reward += closing_reward * 3.0  # reduced weight to balance the influence of this reward
+
+    # Adjusted success reward based on current performance
+    if np.allclose(obj, target, atol=0.05):  # condition for fully closed door
+        success_reward = 2.0  # increased value to reflect importance of success
+    else:
+        success_reward = 0.0
+    reward_component_dict['success_reward'] = success_reward
+    reward += success_reward * 10.0  # significant weight to highlight successful achievement of the task
+
+    # Normalize the total reward to avoid excessive scale issues
+    reward = np.clip(reward, 0, 100)  # Normalize within a range to manage excessive values
+
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+
+1. **Increased Proximity Reward Weight**: The weight of the proximity reward is increased to 15.0. This higher weight will encourage the agent to focus on aligning the robotic arm with the handle more effectively, as previous evaluations indicated successful grasping but inconsistent door operation.
+
+2. **Reduced Closing Reward Weight**: The weight for the closing reward is adjusted to 3.0. This reduction aims to balance reward feedback, as previously reported success rates were affected by overly emphasizing this aspect and not providing a clear incentive for earlier actions leading to door closure.
+
+3. **Enhanced Success Reward Value**: The value of the success reward is increased to 2.0. This assures that when the door is successfully closed, the agent receives a more substantial reward, positively reinforcing the end goal of the task and potentially increasing the success rate in future iterations.
+
+These alterations address the critical areas of the current reward mechanism by reinforcing successful behaviors while also preventing excessive rewards that can complicate the learning process. This adjustment should contribute to improving both the success rates and overall performance of the policy in future training iterations.
+============================4_["def compute_reward(actions, tcp, target, obj, obj_init_pos, hand_init_pos):\n    reward = 0.0\n    reward_component_dict = {}\n\n    # Define temperature for reward transformation\n    temperature_position = 1.0\n    temperature_success = 1.0\n\n    # Reward component for proximity to the door handle\n    distance_to_handle = np.linalg.norm(tcp - hand_init_pos)\n    proximity_reward = np.exp(-distance_to_handle / temperature_position)  # encouraging closer proximity\n    reward_component_dict['proximity_reward'] = proximity_reward\n    reward += proximity_reward * 5.0  # adjusted weight for proximity to reflect importance without overwhelming the agent\n\n    # Reward component for closing the door\n    distance_to_target = np.linalg.norm(obj - target)\n    closing_reward = np.exp(-distance_to_target / temperature_position)  # encouraging closing action\n    reward_component_dict['closing_reward'] = closing_reward\n    reward += closing_reward * 3.0  # reduced weight to moderate focus on closing\n\n    # Success reward for fully closed door\n    if np.allclose(obj, target, atol=0.05):  # condition for a closed door\n        success_reward = 1.0\n    else:\n        success_reward = 0.0\n    reward_component_dict['success_reward'] = success_reward\n    reward += success_reward * 15.0  # moderate weight to better align with success achievement\n\n    # New reward component for ensuring the arm is within a certain distance for action\n    action_distance = np.linalg.norm(tcp - obj)  # distance from the arm to the door\n    action_proximity_reward = np.exp(-action_distance / temperature_position)\n    reward_component_dict['action_proximity_reward'] = action_proximity_reward\n    reward += action_proximity_reward * 6.0  # encouraging the agent to stay actively engaged with the object\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(actions, tcp, target, obj, obj_init_pos, hand_init_pos):
+    reward = 0.0
+    reward_component_dict = {}
+
+    # Define temperature for reward transformation
+    temperature_position = 1.0
+    temperature_success = 1.0
+
+    # Reward component for proximity to the door handle
+    distance_to_handle = np.linalg.norm(tcp - hand_init_pos)
+    proximity_reward = np.exp(-distance_to_handle / temperature_position)  # encouraging closer proximity
+    reward_component_dict['proximity_reward'] = proximity_reward
+    reward += proximity_reward * 5.0  # adjusted weight for proximity to reflect importance without overwhelming the agent
+
+    # Reward component for closing the door
+    distance_to_target = np.linalg.norm(obj - target)
+    closing_reward = np.exp(-distance_to_target / temperature_position)  # encouraging closing action
+    reward_component_dict['closing_reward'] = closing_reward
+    reward += closing_reward * 3.0  # reduced weight to moderate focus on closing
+
+    # Success reward for fully closed door
+    if np.allclose(obj, target, atol=0.05):  # condition for a closed door
+        success_reward = 1.0
+    else:
+        success_reward = 0.0
+    reward_component_dict['success_reward'] = success_reward
+    reward += success_reward * 15.0  # moderate weight to better align with success achievement
+
+    # New reward component for ensuring the arm is within a certain distance for action
+    action_distance = np.linalg.norm(tcp - obj)  # distance from the arm to the door
+    action_proximity_reward = np.exp(-action_distance / temperature_position)
+    reward_component_dict['action_proximity_reward'] = action_proximity_reward
+    reward += action_proximity_reward * 6.0  # encouraging the agent to stay actively engaged with the object
+
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+
+1. **New Action Proximity Reward**: Introduced a reward component that evaluates the proximity of the robotic arm to the door. This is beneficial as it encourages the agent to maintain an effective distance from the door for engagement throughout the task, which is crucial for successful interactions.
+
+2. **Adjusted Weights**: Reduced the weights on the proximity and closing rewards to avoid overwhelming the learning process with high rewards. The weights were adjusted to 5.0 and 3.0 respectively, providing a balanced approach that helps the agent learn without excessive reward magnitudes that can destabilize learning.
+
+3. **Success Reward Weight**: The success reward weight was slightly adjusted to 15.0, which reflects a balanced importance of closing the door while being high enough to incentivize the agent to achieve the final task successfully. This helps align the agent's learning with task completion in a meaningful way.
+
+These changes aim to refine the agent's learning process by promoting a clearer path toward successful task completion as well as encouraging the agent to engage meaningfully with the door during its operation.

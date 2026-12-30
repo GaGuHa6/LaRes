@@ -1,0 +1,7 @@
+{"time":"2026-12-01T10:55:28.866814955Z","level":"INFO","msg":"main: starting server","port-filename":"/tmp/tmpvqzgxh_g/port-149323.txt","pid":149323,"log-level":0,"disable-analytics":false,"shutdown-on-parent-exit":false,"enable-dcgm-profiling":false}
+{"time":"2026-12-01T10:55:28.868073649Z","level":"INFO","msg":"server: will exit if parent process dies","ppid":149323}
+{"time":"2026-12-01T10:55:28.868059329Z","level":"INFO","msg":"server: accepting connections","addr":{"Name":"/tmp/wandb-149323-149495-3368217237/socket","Net":"unix"}}
+{"time":"2026-12-01T10:55:29.0443669Z","level":"INFO","msg":"connection: ManageConnectionData: new connection created","id":"1(@)"}
+{"time":"2026-12-01T10:55:29.076238069Z","level":"INFO","msg":"handleInformInit: received","streamId":"kswnnovp","id":"1(@)"}
+{"time":"2026-12-01T10:55:29.276050401Z","level":"INFO","msg":"handleInformInit: stream started","streamId":"kswnnovp","id":"1(@)"}
+{"time":"2026-12-01T11:02:28.829798467Z","level":"INFO","msg":"server: parent process exited, terminating service process"}

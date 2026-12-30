@@ -1,0 +1,4 @@
+task,model,seed,last_step,max_own_reward,nan_lines
+close,gpt-4o-mini,s1,28350,1.017e+02,128
+close,gpt-4o-mini,s2,0,—,128
+open,gpt-4o-mini,s1,51000,6.878e+61,128

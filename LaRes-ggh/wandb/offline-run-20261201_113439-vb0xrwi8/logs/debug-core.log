@@ -1,0 +1,7 @@
+{"time":"2026-12-01T11:34:39.516917538Z","level":"INFO","msg":"main: starting server","port-filename":"/tmp/tmpezjo53f6/port-156477.txt","pid":156477,"log-level":0,"disable-analytics":false,"shutdown-on-parent-exit":false,"enable-dcgm-profiling":false}
+{"time":"2026-12-01T11:34:39.518144043Z","level":"INFO","msg":"server: will exit if parent process dies","ppid":156477}
+{"time":"2026-12-01T11:34:39.51815704Z","level":"INFO","msg":"server: accepting connections","addr":{"Name":"/tmp/wandb-156477-156609-313243285/socket","Net":"unix"}}
+{"time":"2026-12-01T11:34:39.694361142Z","level":"INFO","msg":"connection: ManageConnectionData: new connection created","id":"1(@)"}
+{"time":"2026-12-01T11:34:39.728113869Z","level":"INFO","msg":"handleInformInit: received","streamId":"vb0xrwi8","id":"1(@)"}
+{"time":"2026-12-01T11:34:39.920331767Z","level":"INFO","msg":"handleInformInit: stream started","streamId":"vb0xrwi8","id":"1(@)"}
+{"time":"2026-12-01T11:43:44.69378646Z","level":"INFO","msg":"server: parent process exited, terminating service process"}

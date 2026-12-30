@@ -1,0 +1,12 @@
+{"time":"2026-12-12T06:20:07.744667147Z","level":"INFO","msg":"stream: starting","core version":"0.22.3"}
+{"time":"2026-12-12T06:20:07.963758056Z","level":"WARN","msg":"featurechecker: GraphQL client is nil, skipping feature loading"}
+{"time":"2026-12-12T06:20:07.963849612Z","level":"INFO","msg":"stream: created new stream","id":"g3iun2o6"}
+{"time":"2026-12-12T06:20:07.964007212Z","level":"INFO","msg":"handler: started","stream_id":"g3iun2o6"}
+{"time":"2026-12-12T06:20:07.96412745Z","level":"INFO","msg":"sender: started","stream_id":"g3iun2o6"}
+{"time":"2026-12-12T06:20:07.964068281Z","level":"INFO","msg":"stream: started","id":"g3iun2o6"}
+{"time":"2026-12-12T06:20:07.964094543Z","level":"INFO","msg":"writer: started","stream_id":"g3iun2o6"}
+{"time":"2026-12-12T06:20:07.965203361Z","level":"WARN","msg":"runupserter: server does not expand metric globs but the x_server_side_expand_glob_metrics setting is set; ignoring"}
+{"time":"2026-12-12T07:15:45.668549332Z","level":"INFO","msg":"stream: closing","id":"g3iun2o6"}
+{"time":"2026-12-12T07:15:45.669056379Z","level":"INFO","msg":"handler: closed","stream_id":"g3iun2o6"}
+{"time":"2026-12-12T07:15:45.669227883Z","level":"INFO","msg":"sender: closed","stream_id":"g3iun2o6"}
+{"time":"2026-12-12T07:15:45.669249022Z","level":"INFO","msg":"stream: closed","id":"g3iun2o6"}

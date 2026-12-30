@@ -1,0 +1,335 @@
+Current time steps 50700
+Best index 4  
+Rank order[4 3 0 2 1]
+============================0_["def compute_reward(tcp, obj, target, actions):\n    import numpy as np\n\n    # Calculating distance from the robotic arm's end effector (tcp) to the window handle (obj)\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    \n    # Calculating distance from the window handle (obj) to the target position\n    distance_to_target = np.linalg.norm(obj - target)\n\n    # Reward components\n    reward = 0.0\n    reward_component_dict = {\n        'reaching_reward': 0.0,\n        'grasping_reward': 0.0,\n        'positioning_reward': 0.0,\n        'completion_reward': 0.0\n    }\n    \n    # Encourage reaching close to the window handle\n    if distance_to_handle < 0.1:  # Close to handle\n        reward_component_dict['reaching_reward'] = 5.0  # weight adjusted for higher motivation to reach\n    else:\n        reward_component_dict['reaching_reward'] = np.exp(-distance_to_handle)  # continuous scaling\n\n    # Encourage grasping the window handle\n    if distance_to_handle < 0.05:  # Close enough to grasp\n        reward_component_dict['grasping_reward'] = 10.0  # weight increased to emphasize importance of grasping\n    else:\n        reward_component_dict['grasping_reward'] = 0.0  # No reward if not close enough\n\n    # Encourage moving the window handle to the target position\n    if distance_to_target < 0.1:  # Close to target\n        reward_component_dict['positioning_reward'] = 5.0  # High weight for positioning reward\n    else:\n        reward_component_dict['positioning_reward'] = -distance_to_target  # penalty for being far from target\n\n    # Reward for completing the task\n    if distance_to_target < 0.01:  # Achievement\n        reward_component_dict['completion_reward'] = 20.0  # strong reward for completion\n\n    # Total reward calculation\n    reward = sum(reward_component_dict.values())\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(tcp, obj, target, actions):
+    import numpy as np
+
+    # Calculating distance from the robotic arm's end effector (tcp) to the window handle (obj)
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    
+    # Calculating distance from the window handle (obj) to the target position
+    distance_to_target = np.linalg.norm(obj - target)
+
+    # Reward components
+    reward = 0.0
+    reward_component_dict = {
+        'reaching_reward': 0.0,
+        'grasping_reward': 0.0,
+        'positioning_reward': 0.0,
+        'completion_reward': 0.0
+    }
+    
+    # Encourage reaching close to the window handle
+    if distance_to_handle < 0.1:  # Close to handle
+        reward_component_dict['reaching_reward'] = 5.0  # weight adjusted for higher motivation to reach
+    else:
+        reward_component_dict['reaching_reward'] = np.exp(-distance_to_handle)  # continuous scaling
+
+    # Encourage grasping the window handle
+    if distance_to_handle < 0.05:  # Close enough to grasp
+        reward_component_dict['grasping_reward'] = 10.0  # weight increased to emphasize importance of grasping
+    else:
+        reward_component_dict['grasping_reward'] = 0.0  # No reward if not close enough
+
+    # Encourage moving the window handle to the target position
+    if distance_to_target < 0.1:  # Close to target
+        reward_component_dict['positioning_reward'] = 5.0  # High weight for positioning reward
+    else:
+        reward_component_dict['positioning_reward'] = -distance_to_target  # penalty for being far from target
+
+    # Reward for completing the task
+    if distance_to_target < 0.01:  # Achievement
+        reward_component_dict['completion_reward'] = 20.0  # strong reward for completion
+
+    # Total reward calculation
+    reward = sum(reward_component_dict.values())
+
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+1. **Reward Components**:
+   - Added a "positioning_reward" to incentivize the agent to move the handle toward the target, which is crucial for accomplishing the task of opening the window.
+   - Introduced a "completion_reward" specifically for the task's successful completion to provide the agent with clear feedback when the goal is achieved.
+
+2. **Reward Weights**:
+   - Increased the weight for the "grasping_reward" to emphasize the importance of successfully grasping the window handle. This ensures the agent prioritizes this crucial step in the task.
+
+3. **Reward Calculation**:
+   - Introduced a continuous scaling approach for the "reaching_reward" component, using an exponential decay based on distance from the handle. This encourages the agent to minimize distance continuously rather than just rewarding it when within a certain range. 
+
+These improvements aim to provide clearer guidance for the agent, enhance prioritization of critical task elements, and inspire more efficient learning through incremental rewards.
+============================1_["def compute_reward(tcp, obj, target, actions):\n    import numpy as np\n\n    # Calculating distance from the robotic arm's end effector (tcp) to the window handle (obj)\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    \n    # Calculating distance from the window handle (obj) to the target position\n    distance_to_target = np.linalg.norm(obj - target)\n\n    # Reward components\n    reward = 0.0\n    reward_component_dict = {\n        'reaching_reward': 0.0,\n        'grasping_reward': 0.0,\n        'positioning_reward': 0.0,\n        'completion_reward': 0.0\n    }\n    \n    # Encourage reaching close to the window handle\n    if distance_to_handle < 0.1:  # Close to handle\n        reward_component_dict['reaching_reward'] = 8.0  # weight adjusted for higher motivation to reach\n    else:\n        reward_component_dict['reaching_reward'] = np.exp(-distance_to_handle / 0.05)  # continuous scaling\n\n    # Encourage grasping the window handle\n    if distance_to_handle < 0.05:  # Close enough to grasp\n        reward_component_dict['grasping_reward'] = 15.0  # increased weight to emphasize grasping importance\n    else:\n        reward_component_dict['grasping_reward'] = 0.0  # No reward if not close enough\n\n    # Encourage moving the window handle to the target position\n    if distance_to_target < 0.1:  # Close to target\n        reward_component_dict['positioning_reward'] = 7.0  # High weight for positioning reward\n    else:\n        reward_component_dict['positioning_reward'] = -distance_to_target / 10  # penalizes being far from target\n\n    # Reward for completing the task\n    if distance_to_target < 0.01:  # Achievement\n        reward_component_dict['completion_reward'] = 25.0  # strong reward for completion\n\n    # Total reward calculation\n    reward = sum(reward_component_dict.values())\n\n    # Scale the overall reward, if necessary\n    if reward > 100.0:  # Normalizing large rewards to avoid learning issues\n        reward = 100.0\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(tcp, obj, target, actions):
+    import numpy as np
+
+    # Calculating distance from the robotic arm's end effector (tcp) to the window handle (obj)
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    
+    # Calculating distance from the window handle (obj) to the target position
+    distance_to_target = np.linalg.norm(obj - target)
+
+    # Reward components
+    reward = 0.0
+    reward_component_dict = {
+        'reaching_reward': 0.0,
+        'grasping_reward': 0.0,
+        'positioning_reward': 0.0,
+        'completion_reward': 0.0
+    }
+    
+    # Encourage reaching close to the window handle
+    if distance_to_handle < 0.1:  # Close to handle
+        reward_component_dict['reaching_reward'] = 8.0  # weight adjusted for higher motivation to reach
+    else:
+        reward_component_dict['reaching_reward'] = np.exp(-distance_to_handle / 0.05)  # continuous scaling
+
+    # Encourage grasping the window handle
+    if distance_to_handle < 0.05:  # Close enough to grasp
+        reward_component_dict['grasping_reward'] = 15.0  # increased weight to emphasize grasping importance
+    else:
+        reward_component_dict['grasping_reward'] = 0.0  # No reward if not close enough
+
+    # Encourage moving the window handle to the target position
+    if distance_to_target < 0.1:  # Close to target
+        reward_component_dict['positioning_reward'] = 7.0  # High weight for positioning reward
+    else:
+        reward_component_dict['positioning_reward'] = -distance_to_target / 10  # penalizes being far from target
+
+    # Reward for completing the task
+    if distance_to_target < 0.01:  # Achievement
+        reward_component_dict['completion_reward'] = 25.0  # strong reward for completion
+
+    # Total reward calculation
+    reward = sum(reward_component_dict.values())
+
+    # Scale the overall reward, if necessary
+    if reward > 100.0:  # Normalizing large rewards to avoid learning issues
+        reward = 100.0
+
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+1. **Reward Components**:
+   - Increased the weight for "reaching_reward" and "grasping_reward" to boost the motivation for the agent to prioritize these important tasks at different stages of the goal. This addresses the low success rate by enhancing focus on key behaviors.
+
+2. **Reward Weights**:
+   - Elevated the weights assigned to "grasping_reward" and "positioning_reward" to ensure that the agent perceives these actions as more critical to accomplishing the task. By emphasizing these components, it encourages agents to work toward minimizing distances effectively.
+
+3. **Reward Calculation**:
+   - Implemented normalization for the overall reward. This prevents excessively large rewards from causing instability or ineffective learning, therefore aiding smoother training over episodes. Normalization helps maintain the reward within a practical range for consistent value feedback.
+
+These improvements strive to enhance focus on critical actions, promote better learning dynamics, and facilitate achieving high success rates by aligning agent behavior more closely with the desired outcomes.
+============================2_["def compute_reward(tcp, obj, target, actions):\n    import numpy as np\n\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    distance_to_target = np.linalg.norm(obj - target)\n\n    # Reward components storage\n    reward_component_dict = {\n        'reaching_reward': 0.0,\n        'grasping_reward': 0.0,\n        'positioning_reward': 0.0,\n        'completion_reward': 0.0,\n        'navigation_reward': 0.0\n    }\n\n    # Define temperature for exponential scaling\n    temp_reach = 0.1\n    temp_grasp = 0.2\n    temp_position = 0.3\n    temp_completion = 1.0\n\n    # Reaching reward\n    if distance_to_handle < 0.1:\n        reward_component_dict['reaching_reward'] = 2.0  # Reduced weight for moderate incentives\n    else:\n        reward_component_dict['reaching_reward'] = np.exp(-distance_to_handle / temp_reach)\n\n    # Grasping reward\n    if distance_to_handle < 0.05:\n        reward_component_dict['grasping_reward'] = 5.0  # Moderate weight to encourage grasp\n    else:\n        reward_component_dict['grasping_reward'] = 0.0\n\n    # Navigation reward for tracking towards window handle\n    if distance_to_handle < 0.05:  # Ensure proximity to handle\n        reward_component_dict['navigation_reward'] = 3.0  # New component to encourage moving towards handle\n\n    # Positioning reward\n    if distance_to_target < 0.1:\n        reward_component_dict['positioning_reward'] = 2.0  # Moderate weight to encourage positioning\n    else:\n        reward_component_dict['positioning_reward'] = -distance_to_target / 10.0  # Penalty for distance\n\n    # Completion reward for finishing the task\n    if distance_to_target < 0.01:\n        reward_component_dict['completion_reward'] = 10.0  # Strong reward for completing task\n\n    # Total reward calculation\n    reward = sum(reward_component_dict.values())\n\n    # Normalize the total reward\n    reward = np.clip(reward, -10, 20)  # Clipping to avoid excessive scaling\n\n    return reward, reward_component_dict"]
+Based on the analysis of the policy feedback, it appears that the current win rate is very low (0.1) and the success metrics for the environment are frankly poor with only a limited grasp success. Therefore, it's necessary to revise the reward function significantly to enhance learning and improve success rates. 
+
+### Revised Reward Function
+Let's address the areas of improvement:
+
+1. **Reward Components**: Add a separate reward component for "navigating to the window handle," as repeated reaching and grasping seem to yield success with "grasp_success" consistently at 1.0, but the overall success rates are low. This will give additional feedback for the agent to prioritize moving towards the target.
+
+2. **Reward Weights**: Adjust all weights related to grasping, reaching, and successful positioning to ensure they provide meaningful distinctions in performance. This involves scaling down the weights to avoid excessive rewards that might cause learning issues, as evidenced by the current high-value rewards.
+
+3. **Reward Calculation**: Incorporate a penalty for failure to successfully open or manipulate the window and include temperature-based scaling across the reward components, providing soft incentives to motivate gradual improvements while avoiding extremes.
+
+Here’s the revised implementation:
+
+```python
+def compute_reward(tcp, obj, target, actions):
+    import numpy as np
+
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    distance_to_target = np.linalg.norm(obj - target)
+
+    # Reward components storage
+    reward_component_dict = {
+        'reaching_reward': 0.0,
+        'grasping_reward': 0.0,
+        'positioning_reward': 0.0,
+        'completion_reward': 0.0,
+        'navigation_reward': 0.0
+    }
+
+    # Define temperature for exponential scaling
+    temp_reach = 0.1
+    temp_grasp = 0.2
+    temp_position = 0.3
+    temp_completion = 1.0
+
+    # Reaching reward
+    if distance_to_handle < 0.1:
+        reward_component_dict['reaching_reward'] = 2.0  # Reduced weight for moderate incentives
+    else:
+        reward_component_dict['reaching_reward'] = np.exp(-distance_to_handle / temp_reach)
+
+    # Grasping reward
+    if distance_to_handle < 0.05:
+        reward_component_dict['grasping_reward'] = 5.0  # Moderate weight to encourage grasp
+    else:
+        reward_component_dict['grasping_reward'] = 0.0
+
+    # Navigation reward for tracking towards window handle
+    if distance_to_handle < 0.05:  # Ensure proximity to handle
+        reward_component_dict['navigation_reward'] = 3.0  # New component to encourage moving towards handle
+
+    # Positioning reward
+    if distance_to_target < 0.1:
+        reward_component_dict['positioning_reward'] = 2.0  # Moderate weight to encourage positioning
+    else:
+        reward_component_dict['positioning_reward'] = -distance_to_target / 10.0  # Penalty for distance
+
+    # Completion reward for finishing the task
+    if distance_to_target < 0.01:
+        reward_component_dict['completion_reward'] = 10.0  # Strong reward for completing task
+
+    # Total reward calculation
+    reward = sum(reward_component_dict.values())
+
+    # Normalize the total reward
+    reward = np.clip(reward, -10, 20)  # Clipping to avoid excessive scaling
+
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+1. **Enhanced Reward Components**: Adding a "navigation_reward" directly focuses on motivating the agent to approach the window handle, which addresses the low task success rates despite grasp successes.
+
+2. **Scaled Reward Weights**: By reducing weights for grasping and reaching rewards, we provide balanced incentives that prevent overwhelming variations in total reward. This tactic will promote gradual learning rather than causing chaotic oscillations in performance feedback.
+
+3. **Penalty for Distance**: Including penalties for being farther away from the target further encourages the agent to prioritize positioning over just reaching and grasping. This method will drive the agent towards successful task completion effectively.
+
+These strategies collectively aim to address the current weaknesses observed in the reinforcement learning policy, facilitating enhanced learning through more structured and comprehensible reward signals.
+============================3_["def compute_reward(tcp, obj, target, actions):\n    import numpy as np\n\n    # Calculating distances from the robotic arm's end effector (tcp) to the window handle (obj)\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    \n    # Calculating distance from the window handle (obj) to the target position\n    distance_to_target = np.linalg.norm(obj - target)\n\n    # Reward components\n    reward = 0.0\n    reward_component_dict = {\n        'reaching_reward': 0.0,\n        'grasping_reward': 0.0,\n        'positioning_reward': 0.0,\n        'completion_reward': 0.0\n    }\n    \n    # Encourage reaching close to the window handle\n    if distance_to_handle < 0.1:  # Close to handle\n        reward_component_dict['reaching_reward'] = 10.0  # increased weight for stronger motivation\n    else:\n        reward_component_dict['reaching_reward'] = np.exp(-distance_to_handle)  # continuous scaling\n        \n    # Recommend grasping the window handle\n    if distance_to_handle < 0.05:  # Close enough to grasp\n        reward_component_dict['grasping_reward'] = 5.0  # reduced weight to lessen reward over inflation\n    else:\n        reward_component_dict['grasping_reward'] = 0.0  # No reward if not close enough\n\n    # Encourage moving the window handle to the target position\n    if distance_to_target < 0.1:  # Close to target\n        reward_component_dict['positioning_reward'] = 5.0  # Consistent weight for positioning reward\n    else:\n        reward_component_dict['positioning_reward'] = -distance_to_target  # penalty for being far from target\n\n    # Reward for task completion\n    if distance_to_target < 0.01:  # Achievement\n        reward_component_dict['completion_reward'] = 15.0  # moderate reward for completion\n\n    # Total reward calculation\n    reward = sum(reward_component_dict.values())\n\n    # Normalize reward to ensure practical information\n    temperature = 0.5\n    reward = np.exp(reward / temperature)\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(tcp, obj, target, actions):
+    import numpy as np
+
+    # Calculating distances from the robotic arm's end effector (tcp) to the window handle (obj)
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    
+    # Calculating distance from the window handle (obj) to the target position
+    distance_to_target = np.linalg.norm(obj - target)
+
+    # Reward components
+    reward = 0.0
+    reward_component_dict = {
+        'reaching_reward': 0.0,
+        'grasping_reward': 0.0,
+        'positioning_reward': 0.0,
+        'completion_reward': 0.0
+    }
+    
+    # Encourage reaching close to the window handle
+    if distance_to_handle < 0.1:  # Close to handle
+        reward_component_dict['reaching_reward'] = 10.0  # increased weight for stronger motivation
+    else:
+        reward_component_dict['reaching_reward'] = np.exp(-distance_to_handle)  # continuous scaling
+        
+    # Recommend grasping the window handle
+    if distance_to_handle < 0.05:  # Close enough to grasp
+        reward_component_dict['grasping_reward'] = 5.0  # reduced weight to lessen reward over inflation
+    else:
+        reward_component_dict['grasping_reward'] = 0.0  # No reward if not close enough
+
+    # Encourage moving the window handle to the target position
+    if distance_to_target < 0.1:  # Close to target
+        reward_component_dict['positioning_reward'] = 5.0  # Consistent weight for positioning reward
+    else:
+        reward_component_dict['positioning_reward'] = -distance_to_target  # penalty for being far from target
+
+    # Reward for task completion
+    if distance_to_target < 0.01:  # Achievement
+        reward_component_dict['completion_reward'] = 15.0  # moderate reward for completion
+
+    # Total reward calculation
+    reward = sum(reward_component_dict.values())
+
+    # Normalize reward to ensure practical information
+    temperature = 0.5
+    reward = np.exp(reward / temperature)
+
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+1. **Reward Components**:
+   - Adjusted the "grasping_reward" component to have a reduced weight. This will prevent excessive reward accumulation in scenarios where the arm grasps the handle without meaningful progress towards the target, avoiding over-inflating the reward metric.
+   - Introduced the "temperature" variable for the reward normalization at the end of the calculation, which helps control the learning signal to the agent.
+
+2. **Reward Weights**:
+   - Increased the weight for the "reaching_reward" significantly to 10.0 to strengthen the motivation for the agent to prioritize getting close to the handle. This forces the policy to favor reaching over other, less critical actions.
+   - Set the "completion_reward" to a moderated value of 15.0 to provide fair feedback on the task success without overwhelming the agent with rewards, which can lead to poor learning.
+
+3. **Reward Calculation**:
+   - Implemented an exponential transformation for the total reward to normalize the scale of feedback the policy receives. This encourages learning behaviors while providing a consistent signal across varying states of the task.
+
+These improvements are designed to directly address the low win rate and lack of success demonstrated by the policy, encouraging better learning through targeted rewards while minimizing excessive score inflation and promoting efficient learning pathways.
+============================4_["def compute_reward(tcp, obj, target, actions):\n    import numpy as np\n    \n    # Calculate distances\n    distance_to_handle = np.linalg.norm(tcp - obj)\n    distance_to_target = np.linalg.norm(obj - target)\n\n    # Reward components\n    reward = 0.0\n    reward_component_dict = {\n        'reaching_reward': 0.0,\n        'grasping_reward': 0.0,\n        'positioning_reward': 0.0,\n        'completion_reward': 0.0\n    }\n\n    # Encourage reaching the object (window handle)\n    if distance_to_handle < 0.2:  # Increased threshold for reward\n        reward_component_dict['reaching_reward'] = 5.0  # High weight to motivate reaching better\n        if distance_to_handle < 0.1:\n            reward_component_dict['reaching_reward'] += 2.0  # Bonus for being very close\n    else:\n        reward_component_dict['reaching_reward'] = -np.log(distance_to_handle + 1e-3)  # Penalty for being far away\n\n    # Encourage grasping the window handle\n    if distance_to_handle < 0.05:  # Close enough to grasp\n        reward_component_dict['grasping_reward'] = 15.0  # Increased weight for grasping importance\n    else:\n        reward_component_dict['grasping_reward'] = 0.0  # No reward if not close enough\n\n    # Encourage moving the window handle towards the target position\n    if distance_to_target < 0.1:  # Close to target\n        reward_component_dict['positioning_reward'] = 7.0  # Increased weight for better motivation\n    else:\n        reward_component_dict['positioning_reward'] = -2.0 * distance_to_target  # Scale penalty for being far\n\n    # Reward for task completion\n    if distance_to_target < 0.01:  # Completion check\n        reward_component_dict['completion_reward'] = 50.0  # Strong reward for successful task completion\n\n    # Total reward calculation\n    reward = sum(reward_component_dict.values())\n\n    # Normalization to prevent excessively large rewards\n    temperature = 0.1  # Temperature parameter for normalization\n    reward = np.exp(reward / temperature) - 1  # Normalize the reward\n\n    return reward, reward_component_dict"]
+```python
+def compute_reward(tcp, obj, target, actions):
+    import numpy as np
+    
+    # Calculate distances
+    distance_to_handle = np.linalg.norm(tcp - obj)
+    distance_to_target = np.linalg.norm(obj - target)
+
+    # Reward components
+    reward = 0.0
+    reward_component_dict = {
+        'reaching_reward': 0.0,
+        'grasping_reward': 0.0,
+        'positioning_reward': 0.0,
+        'completion_reward': 0.0
+    }
+
+    # Encourage reaching the object (window handle)
+    if distance_to_handle < 0.2:  # Increased threshold for reward
+        reward_component_dict['reaching_reward'] = 5.0  # High weight to motivate reaching better
+        if distance_to_handle < 0.1:
+            reward_component_dict['reaching_reward'] += 2.0  # Bonus for being very close
+    else:
+        reward_component_dict['reaching_reward'] = -np.log(distance_to_handle + 1e-3)  # Penalty for being far away
+
+    # Encourage grasping the window handle
+    if distance_to_handle < 0.05:  # Close enough to grasp
+        reward_component_dict['grasping_reward'] = 15.0  # Increased weight for grasping importance
+    else:
+        reward_component_dict['grasping_reward'] = 0.0  # No reward if not close enough
+
+    # Encourage moving the window handle towards the target position
+    if distance_to_target < 0.1:  # Close to target
+        reward_component_dict['positioning_reward'] = 7.0  # Increased weight for better motivation
+    else:
+        reward_component_dict['positioning_reward'] = -2.0 * distance_to_target  # Scale penalty for being far
+
+    # Reward for task completion
+    if distance_to_target < 0.01:  # Completion check
+        reward_component_dict['completion_reward'] = 50.0  # Strong reward for successful task completion
+
+    # Total reward calculation
+    reward = sum(reward_component_dict.values())
+
+    # Normalization to prevent excessively large rewards
+    temperature = 0.1  # Temperature parameter for normalization
+    reward = np.exp(reward / temperature) - 1  # Normalize the reward
+
+    return reward, reward_component_dict
+```
+
+### Summary of Improvements:
+1. **Reward Components**:
+   - Increased the range for the "reaching_reward" to encourage the agent to reach the object over a larger distance (0.2m instead of 0.1m). This helps in ensuring the agent has a better chance to learn to position itself close enough.
+   - Adjusted the grasping reward weight to 15.0 to emphasize the importance of this step since no success has been marked in the current evaluation and only grasping is achieved. This will help the agent focus on effective grasping before moving on.
+
+2. **Reward Weights**:
+   - Increased the weight of the "positioning_reward" to 7.0 to provide more motivation to move closer to the target, overcoming previous difficulties in achieving higher success rates. This change aims to shift focus toward successfully manipulating the window handle to the desired position.
+
+3. **Reward Calculation**:
+   - Introduced a logarithmic penalty for being far from the handle to help avoid negative impacts from large distances. This ensures that while the agent still gets negative feedback for failure to reach, the penalty is less harsh, allowing for more gradual learning curves.
+   - Added a normalization step to the total reward to prevent excessively large reward values, which can lead to instability in learning. The function now ensures that the reward is scaled and manageable through an exponential adjustment based on a temperature parameter.
+
+These improvements target removing adverse learning effects, and adjusting the reward structure, thereby potentially increasing the agent's success rate in completing the window-opening task, which has shown minimal success so far.

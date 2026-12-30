@@ -1,0 +1,198 @@
+wandb: Tracking run with wandb version 0.22.3
+wandb: W&B syncing is set to `offline` in this directory. Run `wandb online` or set WANDB_MODE=online to enable cloud syncing.
+wandb: Run data is saved locally in /root/projects/LaRes-ggh/wandb/offline-run-20261202_043157-ymgbdz6e
+wandb: Detected [openai] in use.
+wandb: Use W&B Weave for improved LLM call tracing. Install Weave with `pip install weave` then add `import weave` to the top of your script.
+wandb: For more information, check out the docs at: https://weave-docs.wandb.ai/
+{'tcp': array([0.00562905, 0.3996309 , 0.14950934]), 'obj': array([0.21      , 0.65888893, 0.2       ]), 'target': array([0.        , 0.75388893, 0.2       ]), 'actions': array([-0.12935521, -0.1592644 , -0.33933036, -0.59070273]), 'obj_init_pos': array([0.        , 0.75388893, 0.2       ]), 'TARGET_RADIUS': 0.05, '_target_pos': array([0.        , 0.75388893, 0.2       ]), 'tcp_center': array([0.00562905, 0.3996309 , 0.14950934]), 'init_tcp': array([0.00588028, 0.39976012, 0.14998482]), 'window_handle_pos_init': array([0.11 , 0.69 , 0.202]), 'left_pad': array([0.00580104, 0.44674148, 0.19456527]), 'right_pad': array([0.00558749, 0.35241314, 0.19445325]), 'obs': array([0.00569427, 0.39957733, 0.19450926, 1.        , 0.21      ,
+       0.65888893, 0.2       , 0.        , 0.        , 0.        ,
+       0.        , 0.        , 0.        , 0.        , 0.        ,
+       0.        , 0.        , 0.        , 0.00591636, 0.39968333,
+       0.19493164, 1.        , 0.21      , 0.65888893, 0.2       ,
+       0.        , 0.        , 0.        , 0.        , 0.        ,
+       0.        , 0.        , 0.        , 0.        , 0.        ,
+       0.        , 0.        , 0.        , 0.        ]), 'action': array([-0.12935521, -0.1592644 , -0.33933036, -0.59070273])}
+/root/projects/LaRes-ggh/.venv/lib/python3.8/site-packages/gym/spaces/box.py:84: UserWarning: [33mWARN: Box bound precision lowered by casting to float32[0m
+  logger.warn(f"Box bound precision lowered by casting to {self.dtype}")
+Attempt 1 failed with error: Error code: 429 - {'error': {'message': '当前分组上游负载已饱和，请稍后再试', 'type': 'new_api_error', 'param': '', 'code': 'unknown_error'}}
+  等待 5s 后重试…
+Attempt 1 failed with error: Error code: 429 - {'error': {'message': '当前分组上游负载已饱和，请稍后再试', 'type': 'new_api_error', 'param': '', 'code': 'unknown_error'}}
+  等待 5s 后重试…
+Attempt 1 failed with error: Error code: 429 - {'error': {'message': '当前分组上游负载已饱和，请稍后再试', 'type': 'new_api_error', 'param': '', 'code': 'unknown_error'}}
+  等待 5s 后重试…
+当前尝试生成次数：1 7660 5240 12900
+Success!
+
+当前尝试生成次数：2 7660 5240 12900
+Success!
+
+当前尝试生成次数：3 7660 5240 12900
+Success!
+
+当前尝试生成次数：4 7660 5240 12900
+Success!
+
+当前尝试生成次数：5 7660 5240 12900
+Success!
+
+Get input
+Recheck  (6.066431531890676e+40, {'proximity_reward': 29.829860327264097, 'target_reach_reward': 65.07631393868168, 'action_penalty': -1.0})
+Get input
+Recheck  (-0.15431833973747, {'reach_reward': -0.3352245565916087, 'proximity_reward': 0.0, 'success_reward': 0.0})
+Get input
+Recheck  (-0.5657131680239309, {'reaching_reward': -0.3352245565916087, 'proximity_reward': -0.2304886114323222})
+Get input
+Recheck  (2.731403635063574e-20, {'proximity_reward': -3.3522455659160872, 'reaching_reward': -1.1524430571616109, 'success_reward': 0.0})
+Get input
+Recheck  (4829375.742195653, {'grasping_reward': 0.0, 'proximity_reward': 0.7695113885676779, 'success_reward': 0.0, 'total_reward': 4829375.742195653})
+Initial exploration has been finished!
+load net time cost  1.430511474609375e-06
+load net time cost  1.1920928955078125e-06
+load net time cost  1.1920928955078125e-06
+load net time cost  1.1920928955078125e-06
+load net time cost  1.1920928955078125e-06
+Process Worker-2:
+Traceback (most recent call last):
+  File "/root/miniconda3/envs/python38/lib/python3.8/multiprocessing/process.py", line 315, in _bootstrap
+    self.run()
+  File "/root/projects/LaRes-ggh/utils.py", line 255, in run
+    qf1_loss, qf2_loss, actor_loss, alpha, alpha_loss, actor_fau, q1_fau, q2_fau, kl_loss, q1_kl_loss, q2_kl_loss , one_train_time_cost_list= self.sac_trainer._update_newtork(self.All_buffer, self.p_id, self.target_index, self.dynamic_weight,False, self.constraint_kl, temp_weight, self.elite_actor, self.elite_q1, self.elite_q2)
+  File "/root/projects/LaRes-ggh/sac.py", line 483, in _update_newtork
+    actions_info = get_action_info(pis, cuda=self.args.cuda)
+  File "/root/projects/LaRes-ggh/sac.py", line 164, in __init__
+    self.dist = tanh_normal(normal_mean=self.mean, normal_std=self.std, cuda=cuda)
+  File "/root/projects/LaRes-ggh/sac.py", line 36, in __init__
+    self.normal = Normal(normal_mean, normal_std)
+  File "/root/projects/LaRes-ggh/.venv/lib/python3.8/site-packages/torch/distributions/normal.py", line 56, in __init__
+    super(Normal, self).__init__(batch_shape, validate_args=validate_args)
+  File "/root/projects/LaRes-ggh/.venv/lib/python3.8/site-packages/torch/distributions/distribution.py", line 56, in __init__
+    raise ValueError(
+ValueError: Expected parameter loc (Tensor of shape (128, 4)) of distribution Normal(loc: torch.Size([128, 4]), scale: torch.Size([128, 4])) to satisfy the constraint Real(), but found invalid values:
+tensor([[nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan],
+        [nan, nan, nan, nan]], grad_fn=<AddmmBackward0>)
